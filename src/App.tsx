@@ -35,13 +35,18 @@ let runtimeCatalog: CatalogProduct[] = [...PRODUCT_CATALOG]
 type DbProduct = { id: string; name: string; category: string; archived_at?: string | null; original_name?: string | null }
 let dbProducts: DbProduct[] = []
 const readLocalProducts = (): CatalogProduct[] => { try { return JSON.parse(localStorage.getItem('ahwmb-extra-products') || '[]') as CatalogProduct[] } catch { return [] } }
-/** Built-in list + products added on this device + database products; edits replace and deletes hide built-in ones. */
+/** A product row with this category is "deleted" (hidden from menus, kept in the database). */
+const HIDDEN_CATEGORY = '__HIDDEN__'
+const isHiddenRow = (r: DbProduct) => r.category === HIDDEN_CATEGORY || !!r.archived_at
+/** Saved products (edits/additions) come first and replace a built-in product of the same name;
+ *  hidden rows remove that name; then the built-in list and products added on this device. */
 const buildCatalog = (local: CatalogProduct[] = readLocalProducts(), rows: DbProduct[] = dbProducts): CatalogProduct[] => {
   const hidden = new Set<string>()
-  for (const r of rows) { if (r.original_name) hidden.add(r.original_name.toLowerCase()); if (r.archived_at) hidden.add(r.name.toLowerCase()) }
-  const active = rows.filter(r => !r.archived_at).map(r => ({ name: r.name, category: r.category }))
-  return [...[...PRODUCT_CATALOG, ...local].filter(p => !hidden.has(p.name.toLowerCase())), ...active]
-    .filter((p, i, all) => all.findIndex(x => x.name.toLowerCase() === p.name.toLowerCase()) === i)
+  for (const r of rows) { if (r.original_name) hidden.add(r.original_name.trim().toLowerCase()); if (isHiddenRow(r)) hidden.add(r.name.trim().toLowerCase()) }
+  const active = rows.filter(r => !isHiddenRow(r)).map(r => ({ name: r.name, category: r.category }))
+  const activeNames = new Set(active.map(p => p.name.trim().toLowerCase()))
+  return [...active, ...[...PRODUCT_CATALOG, ...local].filter(p => !hidden.has(p.name.trim().toLowerCase()) && !activeNames.has(p.name.trim().toLowerCase()))]
+    .filter((p, i, all) => all.findIndex(x => x.name.trim().toLowerCase() === p.name.trim().toLowerCase()) === i)
 }
 /** Load database products (with edit/delete info when the 20261130 update is installed). */
 const loadDbProducts = async (): Promise<boolean> => {
@@ -2738,10 +2743,34 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
   const needsUpdate = (error: { code?: string } | null) => error?.code === 'PGRST202'
   const UPDATE_MSG = 'Edit/Delete needs a database update: run supabase/migrations/20261130_products_edit.sql in Supabase.'
 
+  /** The saved row for a name (visible or hidden), if any. */
+  const rowFor = (n: string) => dbProducts.find(r => r.name.trim().toLowerCase() === n.trim().toLowerCase())
+  /** Save name + category: update the existing row for that name (also brings a hidden one back) or add a new row. */
+  const putProduct = async (n: string, cat: string, keepId?: string) => {
+    const row = keepId ? dbProducts.find(r => r.id === keepId) : rowFor(n)
+    const patch: Record<string, unknown> = { name: n, category: cat }
+    if (row && 'archived_at' in row && row.archived_at) patch.archived_at = null
+    const res = row
+      ? await supabase!.from('products').update(patch).eq('id', row.id).select('id')
+      : await supabase!.from('products').insert({ name: n, category: cat }).select('id')
+    if (res.error) throw res.error
+    if (!res.data?.length) throw new Error('Not saved: this login is not allowed to change products.')
+  }
+  /** Hide a product name (built-in or saved): its row gets the hidden category; nothing is erased. */
+  const hideProduct = async (n: string) => {
+    const row = rowFor(n)
+    const res = row
+      ? await supabase!.from('products').update({ category: HIDDEN_CATEGORY }).eq('id', row.id).select('id')
+      : await supabase!.from('products').insert({ name: n.trim(), category: HIDDEN_CATEGORY }).select('id')
+    if (res.error) throw res.error
+    if (!res.data?.length) throw new Error('Not saved: this login is not allowed to change products.')
+  }
+  const visibleCategories = categories.filter(c => c !== HIDDEN_CATEGORY)
+
   const addProduct = async () => {
     const trimmedName = name.trim()
     if (!trimmedName) { setMessage('Enter a product name first.'); return }
-    if (runtimeCatalog.some(p => p.name.toLowerCase() === trimmedName.toLowerCase())) { setMessage('This product already exists.'); return }
+    if (runtimeCatalog.some(p => p.name.trim().toLowerCase() === trimmedName.toLowerCase())) { setMessage('This product already exists.'); return }
     setSaving(true); setMessage('')
     const product = { name: trimmedName, category }
     if (!supabase) {
@@ -2749,43 +2778,44 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
       try { localStorage.setItem('ahwmb-extra-products', JSON.stringify([...readLocalProducts(), product])) } catch { /* storage unavailable */ }
       setName(''); setMessage('Product added locally. Connect Supabase to save it permanently.'); onChanged(); setSaving(false); return
     }
-    let { error } = await supabase.rpc('save_product', { p_id: null, p_name: trimmedName, p_category: category, p_original: null })
-    if (needsUpdate(error)) ({ error } = await supabase.from('products').insert(product))
-    if (error) { setMessage(friendlyError(error)); setSaving(false); return }
-    await refresh()
-    setName(''); setMessage(`✓ ${trimmedName} added.`); setSaving(false)
+    try { await putProduct(trimmedName, category); await refresh(); setName(''); setMessage(`✓ ${trimmedName} added.`) }
+    catch (e) { setMessage(friendlyError(e)) }
+    finally { setSaving(false) }
   }
 
   const saveEdit = async () => {
     if (!editing || !supabase) return
     const newName = editing.name.trim()
+    const oldName = editing.original.name.trim()
     if (!newName) { setMessage('Enter a product name.'); return }
-    if (newName.toLowerCase() !== editing.original.name.toLowerCase() && runtimeCatalog.some(p => p.name.toLowerCase() === newName.toLowerCase())) { setMessage(`A product named "${newName}" already exists.`); return }
+    const renamed = newName.toLowerCase() !== oldName.toLowerCase()
+    if (renamed && runtimeCatalog.some(p => p.name.trim().toLowerCase() === newName.toLowerCase())) { setMessage(`A product named "${newName}" already exists.`); return }
     setSaving(true); setMessage('')
-    const id = dbIdOf(editing.original)
-    let { error } = await supabase.rpc('save_product', { p_id: id, p_name: newName, p_category: editing.category, p_original: id ? null : editing.original.name })
-    // Without the 20261130 update: products added here can still be edited directly.
-    if (needsUpdate(error) && id) {
-      const res = await supabase.from('products').update({ name: newName, category: editing.category }).eq('id', id).select('id')
-      error = res.error ?? (res.data?.length ? null : { message: 'Not saved: this login may not change products.', code: '' } as typeof error)
-    }
-    if (error) { setMessage(needsUpdate(error) ? UPDATE_MSG : friendlyError(error)); setSaving(false); return }
-    await refresh()
-    setMessage(`✓ ${editing.original.name} saved as ${newName} (${editing.category}).`); setEditing(null); setSaving(false)
+    try {
+      const own = rowFor(oldName)
+      if (renamed && own && !isHiddenRow(own) && !rowFor(newName)) {
+        await putProduct(newName, editing.category, own.id)       // a saved product: rename that row
+      } else {
+        await putProduct(newName, editing.category)               // built-in (or name already has a row)
+        if (renamed) await hideProduct(oldName)                   // the old name disappears from menus
+      }
+      await refresh()
+      setMessage(`✓ ${oldName} saved as ${newName} (${editing.category}).`); setEditing(null)
+    } catch (e) { setMessage(friendlyError(e)) }
+    finally { setSaving(false) }
   }
 
   const confirmDelete = async () => {
     if (!toDelete || !supabase) return
     setSaving(true); setMessage('')
-    const { error } = await supabase.rpc('delete_product', { p_id: dbIdOf(toDelete), p_name: toDelete.name, p_category: toDelete.category })
-    if (error) { setMessage(needsUpdate(error) ? UPDATE_MSG : friendlyError(error)); setSaving(false); setToDelete(null); return }
-    await refresh()
-    setMessage(`✓ ${toDelete.name} deleted from the product list.`); setToDelete(null); setSaving(false)
+    try { await hideProduct(toDelete.name); await refresh(); setMessage(`✓ ${toDelete.name} deleted from the product list.`); setToDelete(null) }
+    catch (e) { setMessage(friendlyError(e)); setToDelete(null) }
+    finally { setSaving(false) }
   }
 
   return <section className="panel report-panel products-panel">
     <div className="report-heading"><div><p className="admin-eyebrow">AHWMB</p><h2 className="admin-heading">Products</h2><p className="panel-sub">Add, edit or delete products in the shared customer and admin product menu.</p></div><span className="report-count">{runtimeCatalog.length} products</span></div>
-    <div className="report-form product-form"><input className="field-input" value={name} onChange={e => setName(e.target.value)} placeholder="Product name" /><select className="field-input" value={category} onChange={e => setCategory(e.target.value)}>{categories.map(value => <option key={value}>{value}</option>)}</select><button type="button" className="btn-submit report-add" onClick={() => void addProduct()} disabled={saving}><Plus size={17} /> {saving ? 'Saving...' : 'Add Product'}</button></div>
+    <div className="report-form product-form"><input className="field-input" value={name} onChange={e => setName(e.target.value)} placeholder="Product name" /><select className="field-input" value={category} onChange={e => setCategory(e.target.value)}>{visibleCategories.map(value => <option key={value}>{value}</option>)}</select><button type="button" className="btn-submit report-add" onClick={() => void addProduct()} disabled={saving}><Plus size={17} /> {saving ? 'Saving...' : 'Add Product'}</button></div>
     {message && <p className="form-message" role="status">{message}</p>}
     <input className="report-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products..." />
     <div className="report-table-wrap"><table className="report-table"><thead><tr><th>Product Name</th><th>Category</th><th>Action</th></tr></thead><tbody>
@@ -2793,7 +2823,7 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
         const isEditing = editing?.original.name === product.name
         return <tr key={`${product.category}-${product.name}`}>
           <td data-label="Product Name">{isEditing && editing ? <input className="report-cell-input" autoFocus value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') void saveEdit(); if (e.key === 'Escape') setEditing(null) }} /> : <strong>{product.name}</strong>}</td>
-          <td data-label="Category">{isEditing && editing ? <select className="report-cell-input" value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value })}>{categories.map(value => <option key={value}>{value}</option>)}</select> : product.category}</td>
+          <td data-label="Category">{isEditing && editing ? <select className="report-cell-input" value={editing.category} onChange={e => setEditing({ ...editing, category: e.target.value })}>{visibleCategories.map(value => <option key={value}>{value}</option>)}</select> : product.category}</td>
           <td data-label="Action"><span className="product-actions">{isEditing
             ? <><button type="button" className="ledger-edit-btn" disabled={saving} onClick={() => void saveEdit()}><Check size={14} /> Save</button><button type="button" className="btn-secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button></>
             : <><button type="button" className="ledger-edit-btn" disabled={saving} onClick={() => setEditing({ original: product, name: product.name, category: product.category })}>Edit</button><button type="button" className="ledger-delete-btn" disabled={saving} onClick={() => setToDelete(product)}>Delete</button></>}</span></td>
