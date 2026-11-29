@@ -2733,6 +2733,8 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
   const matches = runtimeCatalog.filter(product => `${product.name} ${product.category}`.toLowerCase().includes(query.toLowerCase()))
   const dbIdOf = (p: CatalogProduct) => dbProducts.find(r => !r.archived_at && r.name.toLowerCase() === p.name.toLowerCase())?.id ?? null
   const refresh = async () => { await loadDbProducts(); runtimeCatalog = buildCatalog(); setVersion(v => v + 1); onChanged() }
+  // Always show the latest saved products when this screen opens (and when coming back to the tab).
+  useEffect(() => { void refresh(); const f = () => void refresh(); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const needsUpdate = (error: { code?: string } | null) => error?.code === 'PGRST202'
   const UPDATE_MSG = 'Edit/Delete needs a database update: run supabase/migrations/20261130_products_edit.sql in Supabase.'
 
@@ -2761,7 +2763,12 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
     if (newName.toLowerCase() !== editing.original.name.toLowerCase() && runtimeCatalog.some(p => p.name.toLowerCase() === newName.toLowerCase())) { setMessage(`A product named "${newName}" already exists.`); return }
     setSaving(true); setMessage('')
     const id = dbIdOf(editing.original)
-    const { error } = await supabase.rpc('save_product', { p_id: id, p_name: newName, p_category: editing.category, p_original: id ? null : editing.original.name })
+    let { error } = await supabase.rpc('save_product', { p_id: id, p_name: newName, p_category: editing.category, p_original: id ? null : editing.original.name })
+    // Without the 20261130 update: products added here can still be edited directly.
+    if (needsUpdate(error) && id) {
+      const res = await supabase.from('products').update({ name: newName, category: editing.category }).eq('id', id).select('id')
+      error = res.error ?? (res.data?.length ? null : { message: 'Not saved: this login may not change products.', code: '' } as typeof error)
+    }
     if (error) { setMessage(needsUpdate(error) ? UPDATE_MSG : friendlyError(error)); setSaving(false); return }
     await refresh()
     setMessage(`✓ ${editing.original.name} saved as ${newName} (${editing.category}).`); setEditing(null); setSaving(false)
