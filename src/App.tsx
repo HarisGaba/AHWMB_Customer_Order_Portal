@@ -60,7 +60,9 @@ const loadDbProducts = async (): Promise<boolean> => {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const SHOPKEEPER_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || import.meta.env.VITE_SHOPKEEPER_WHATSAPP || '923001234567'
+/** The shop's own WhatsApp number (same as its phone: +92 321 9229419). */
+const SHOP_WHATSAPP = (import.meta.env.VITE_WHATSAPP_NUMBER || '923219229419').replace(/D/g, '')
+const SHOPKEEPER_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || import.meta.env.VITE_SHOPKEEPER_WHATSAPP || '923219229419'
 const SAVED_CUSTOMERS = [
   ['AHMED STORE', 'MANZOOR COLONY'], ['NAZAR KHAN', 'MANZOOR COLONY'], ['HAJI HAIDER GUL', 'CANT'],
   ['QAPAS ALTAF COMPANY', 'PORT QASIM'], ['DARAKSHAN/PEHALVI HOTEL', 'SADAR'], ['SAIFUULAH DEFENSE', 'DEFENCE'],
@@ -389,7 +391,7 @@ const copy = {
     grand: 'Grand Total', status: 'Status', created: 'Date',
     customerLabel: 'Customer', delivery: 'Address', itemCount: 'items',
     openLocation: 'Open map',
-    successHint: 'The shopkeeper can now see your order.',
+    successHint: 'Thank you for ordering with AHWMB!',
     errors: {
       name: 'Please enter your name.',
       phone: 'Enter a valid Pakistani mobile number (03xx-xxxxxxx).',
@@ -440,7 +442,7 @@ const copy = {
     grand: 'کل رقم', status: 'حالت', created: 'تاریخ',
     customerLabel: 'گاہک', delivery: 'پتہ', itemCount: 'اشیاء',
     openLocation: 'مقام کھولیں',
-    successHint: 'دکاندار اب آپ کا آرڈر دیکھ سکتا ہے۔',
+    successHint: 'آرڈر دینے کا شکریہ!',
     errors: {
       name: 'اپنا نام لکھیں۔',
       phone: 'درست پاکستانی موبائل نمبر لکھیں۔',
@@ -1223,7 +1225,11 @@ function SuccessModal({ reference, language, onClose }: {
         <strong className="modal-ref">{reference}</strong>
         <p className="modal-hint">{t.successHint}</p>
         <p className="modal-hint">{language === 'ur' ? 'دکاندار قیمت اور ترسیل کی تصدیق کے لیے آپ سے رابطہ کرے گا۔' : 'The shopkeeper will contact you to confirm prices and delivery.'}</p>
-        <a className="btn-secondary" href="tel:+923219229419">{language === 'ur' ? 'دکان سے رابطہ کریں' : 'Contact the shop'}</a>
+        {/* Opens the shop's WhatsApp chat with the order number already typed. */}
+        <a className="btn-secondary" target="_blank" rel="noopener noreferrer"
+          href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(language === 'ur' ? `السلام علیکم! میرا آرڈر نمبر ${reference} ہے۔` : `Assalamoalaikum! My order number is ${reference}.`)}`}>
+          {language === 'ur' ? 'واٹس ایپ پر دکان سے رابطہ کریں' : 'Contact the shop on WhatsApp'}
+        </a>
         <div className="modal-actions">
           <button className="btn-modal-close" style={{ width: '100%', minHeight: 56 }} type="button" onClick={onClose}>OK</button>
         </div>
