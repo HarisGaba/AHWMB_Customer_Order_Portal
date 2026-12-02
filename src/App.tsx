@@ -31,6 +31,8 @@ import { PushBanner } from './components/PushBanner'
 import { AccessDenied, UsersAdmin } from './components/UsersAdmin'
 
 let runtimeCatalog: CatalogProduct[] = [...PRODUCT_CATALOG]
+/** Changes every time the product list is reloaded, so screens rebuild their category lists. */
+let catalogRevision = 0
 /** Products saved in the database (added, edited, or hidden by Delete). */
 type DbProduct = { id: string; name: string; category: string; archived_at?: string | null; original_name?: string | null }
 let dbProducts: DbProduct[] = []
@@ -56,6 +58,7 @@ const loadDbProducts = async (): Promise<boolean> => {
   if (result.error) return false
   dbProducts = (result.data || []) as DbProduct[]
   runtimeCatalog = buildCatalog()
+  catalogRevision++
   return true
 }
 
@@ -1276,7 +1279,8 @@ function CustomerPage({
   const [cartPrompt, setCartPrompt] = useState(false)
   const [catalogSearch, setCatalogSearch] = useState('')
   const [catalogOpen, setCatalogOpen] = useState(false)
-  const [expandedCategories] = useState<Set<string>>(() => new Set(runtimeCatalog.map(product => product.category)))
+  // All categories open (built-in and newly added ones).
+  const expandedCategories = new Set(runtimeCatalog.map(product => product.category))
   const [orderSearch, setOrderSearch] = useState('')
   const [orderSearchOpen, setOrderSearchOpen] = useState(false)
   const [suggestionRowId, setSuggestionRowId] = useState<string | null>(null)
@@ -1289,7 +1293,7 @@ function CustomerPage({
     return runtimeCatalog.filter(product =>
       `${product.name} ${product.category}`.toLowerCase().includes(query)
     ).slice(0, 12)
-  }, [catalogSearch])
+  }, [catalogSearch, catalogRevision]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const orderSearchMatches = useMemo(() => {
     const query = orderSearch.trim().toLowerCase()
@@ -1297,7 +1301,7 @@ function CustomerPage({
     return runtimeCatalog.filter(product =>
       `${product.name} ${product.category}`.toLowerCase().includes(query)
     ).slice(0, 12)
-  }, [orderSearch])
+  }, [orderSearch, catalogRevision]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const catalogGroups = useMemo(() => {
     const groups = new Map<string, CatalogProduct[]>()
@@ -1307,7 +1311,7 @@ function CustomerPage({
       groups.set(product.category, group)
     })
     return [...groups.entries()]
-  }, [])
+  }, [catalogRevision]) // eslint-disable-line react-hooks/exhaustive-deps -- rebuilt when products are reloaded
 
   const addCatalogProduct = (productName: string) => {
     setRows(current => {
@@ -3968,6 +3972,9 @@ export default function App() {
     runtimeCatalog = buildCatalog()
     setCatalogVersion(value => value + 1)
     void loadDbProducts().then(ok => { if (ok) setCatalogVersion(value => value + 1) })
+    const onFocus = () => void loadDbProducts().then(ok => { if (ok) setCatalogVersion(value => value + 1) })
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
   }, [])
 
   const onAuth = useCallback(async () => {
