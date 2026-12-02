@@ -1319,7 +1319,11 @@ function CustomerPage({
       group.push(product)
       groups.set(product.category, group)
     })
-    return [...groups.entries()]
+    // Fixed order: RICE, PULSES, SPICES, WHEAT, DRY FRUITS, SEEDS, then any new categories, EXTRA ITEMS always last.
+    const ORDER = ['RICE', 'PULSES', 'SPICES', 'WHEAT', 'DRY FRUITS', 'SEEDS']
+    const key = (c: string) => c.trim().toUpperCase().replace(/^DRYFRUITS?$|^DRY FRUIT$/, 'DRY FRUITS')
+    const rank = (c: string) => key(c) === 'EXTRA ITEMS' ? 1000 : ORDER.includes(key(c)) ? ORDER.indexOf(key(c)) : 500
+    return [...groups.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
   }, [catalogRevision, catalogTick]) // eslint-disable-line react-hooks/exhaustive-deps -- rebuilt when products are reloaded
 
   const addCatalogProduct = (productName: string) => {
