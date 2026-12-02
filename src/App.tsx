@@ -2781,12 +2781,13 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
   }
   /** Hide a product name (built-in or saved): its row gets the hidden category; nothing is erased. */
   const hideProduct = async (n: string) => {
-    const row = rowFor(n)
-    const res = row
-      ? await supabase!.from('products').update({ category: HIDDEN_CATEGORY }).eq('id', row.id).select('id')
+    // Every saved row with this name (names can differ only by spaces/capitals) is hidden.
+    const rows = dbProducts.filter(r => r.name.trim().toLowerCase() === n.trim().toLowerCase())
+    const res = rows.length
+      ? await supabase!.from('products').update({ category: HIDDEN_CATEGORY }).in('id', rows.map(r => r.id)).select('id')
       : await supabase!.from('products').insert({ name: n.trim(), category: HIDDEN_CATEGORY }).select('id')
     if (res.error) throw res.error
-    if (!res.data?.length) throw new Error('Not saved: this login is not allowed to change products.')
+    if (!res.data?.length) throw new Error('Not deleted: this login is not allowed to change products. Log in as an admin.')
   }
   const visibleCategories = categories.filter(c => c !== HIDDEN_CATEGORY)
 
@@ -2831,7 +2832,12 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
   const confirmDelete = async () => {
     if (!toDelete || !supabase) return
     setSaving(true); setMessage('')
-    try { await hideProduct(toDelete.name); await refresh(); setMessage(`✓ ${toDelete.name} deleted from the product list.`); setToDelete(null) }
+    try {
+      await hideProduct(toDelete.name); await refresh()
+      const still = runtimeCatalog.some(p => p.name.trim().toLowerCase() === toDelete.name.trim().toLowerCase())
+      setMessage(still ? `${toDelete.name} could not be removed. Refresh the page and try again.` : `✓ ${toDelete.name} deleted from the product list and the customer order page.`)
+      setToDelete(null)
+    }
     catch (e) { setMessage(friendlyError(e)); setToDelete(null) }
     finally { setSaving(false) }
   }
