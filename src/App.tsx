@@ -1279,6 +1279,15 @@ function CustomerPage({
   const [cartPrompt, setCartPrompt] = useState(false)
   const [catalogSearch, setCatalogSearch] = useState('')
   const [catalogOpen, setCatalogOpen] = useState(false)
+  // This page loads the saved products itself and redraws when they arrive (and when the tab is shown again),
+  // so category lists, counts and search always match the Products screen.
+  const [catalogTick, setCatalogTick] = useState(0)
+  useEffect(() => {
+    const reload = () => void loadDbProducts().then(ok => { if (ok) setCatalogTick(v => v + 1) })
+    reload()
+    window.addEventListener('focus', reload)
+    return () => window.removeEventListener('focus', reload)
+  }, [])
   // All categories open (built-in and newly added ones).
   const expandedCategories = new Set(runtimeCatalog.map(product => product.category))
   const [orderSearch, setOrderSearch] = useState('')
@@ -1293,7 +1302,7 @@ function CustomerPage({
     return runtimeCatalog.filter(product =>
       `${product.name} ${product.category}`.toLowerCase().includes(query)
     ).slice(0, 12)
-  }, [catalogSearch, catalogRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [catalogSearch, catalogRevision, catalogTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const orderSearchMatches = useMemo(() => {
     const query = orderSearch.trim().toLowerCase()
@@ -1301,7 +1310,7 @@ function CustomerPage({
     return runtimeCatalog.filter(product =>
       `${product.name} ${product.category}`.toLowerCase().includes(query)
     ).slice(0, 12)
-  }, [orderSearch, catalogRevision]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orderSearch, catalogRevision, catalogTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const catalogGroups = useMemo(() => {
     const groups = new Map<string, CatalogProduct[]>()
@@ -1311,7 +1320,7 @@ function CustomerPage({
       groups.set(product.category, group)
     })
     return [...groups.entries()]
-  }, [catalogRevision]) // eslint-disable-line react-hooks/exhaustive-deps -- rebuilt when products are reloaded
+  }, [catalogRevision, catalogTick]) // eslint-disable-line react-hooks/exhaustive-deps -- rebuilt when products are reloaded
 
   const addCatalogProduct = (productName: string) => {
     setRows(current => {
