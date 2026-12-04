@@ -3258,3 +3258,11 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .order-wa-btn.is-disabled { opacity:.5; pointer-events:none; }
 .customer-account-form { display:flex; flex-direction:column; gap:10px; }
 .customer-profile-btn { background:#e8f4ec; }
+
+/* Customer order page: reuse saved details / Save details */
+.saved-details-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #b7e4c7; background: #effaf3; border-radius: 12px; }
+.saved-details-offer > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.saved-details-offer button { min-height: 40px; padding: 0 14px; width: auto; }
+.save-details-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.save-details-row button { width: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; }
+.save-details-row small { color: #15803d; font-weight: 700; }

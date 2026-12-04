@@ -15,7 +15,7 @@ import { ConnectionStatus } from './components/ConnectionStatus'
 import { searchOrders } from './lib/searchOrders'
 import { saveCustomerOrder, saveStaffOrder } from './lib/saveRequests'
 import { friendlyError } from './lib/errors'
-import { CustomerAccount, CUSTOMER_OPEN_EVENT, PROFILE_EVENT, localPhone, readCustomerProfile, type CustomerProfile } from './components/CustomerAccount'
+import { CustomerAccount, localPhone, readCustomerProfile } from './components/CustomerAccount'
 import { encodeOrderTag } from './lib/commission'
 import { PurchaseReport } from './components/PurchaseReport'
 export { PurchaseReport } from './components/PurchaseReport'
@@ -64,6 +64,16 @@ const loadDbProducts = async (): Promise<boolean> => {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 /** Free WhatsApp link (wa.me) to a customer's number with the message ready to send. '' if no valid number. */
+type SavedDetails = { name: string; phone: string; address: string }
+const SAVED_DETAILS_KEY = 'ahwmb-saved-details'
+const readSavedDetails = (): SavedDetails | null => {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVED_DETAILS_KEY) || 'null')
+    if (d && d.name) return d
+    const p = readCustomerProfile() // details saved by the earlier account version
+    return p ? { name: p.name, phone: localPhone(p.phone), address: p.address } : null
+  } catch { return null }
+}
 const customerWhatsApp = (phone: string, text: string) => {
   let d = String(phone || '').replace(/\D/g, '')
   if (d.startsWith('0')) d = '92' + d.slice(1)
@@ -1223,8 +1233,10 @@ function PortalHeader({
 }
 
 // ─── Success Modal ────────────────────────────────────────────────────────────
-function SuccessModal({ reference, language, onClose }: {
+function SuccessModal({ reference, language, onClose, details = [] }: {
   reference: string; language: Language; onClose: () => void
+  /** Order lines (name, phone, address, items...) sent with the free WhatsApp notification. */
+  details?: string[]
 }) {
   const t = copy[language]
   return (
@@ -1238,10 +1250,10 @@ function SuccessModal({ reference, language, onClose }: {
         <strong className="modal-ref">{reference}</strong>
         <p className="modal-hint">{t.successHint}</p>
         <p className="modal-hint">{language === 'ur' ? 'دکاندار قیمت اور ترسیل کی تصدیق کے لیے آپ سے رابطہ کرے گا۔' : 'The shopkeeper will contact you to confirm prices and delivery.'}</p>
-        {/* Opens the shop's WhatsApp chat with the order number already typed. */}
-        <a className="btn-secondary" target="_blank" rel="noopener noreferrer"
-          href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(language === 'ur' ? `السلام علیکم! میرا آرڈر نمبر ${reference} ہے۔` : `Assalamoalaikum! My order number is ${reference}.`)}`}>
-          {language === 'ur' ? 'واٹس ایپ پر دکان سے رابطہ کریں' : 'Contact the shop on WhatsApp'}
+        {/* Free wa.me link: opens WhatsApp to the shop with the full order already typed; press Send. */}
+        <a className="btn-submit" target="_blank" rel="noopener noreferrer"
+          href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(['Assalam o Alaikum AHWMB,', '', `New order submitted: ${reference}`, ...details].join(String.fromCharCode(10)))}`}>
+          {language === 'ur' ? 'واٹس ایپ پر آرڈر بھیجیں' : 'Send order on WhatsApp'}
         </a>
         <div className="modal-actions">
           <button className="btn-modal-close" style={{ width: '100%', minHeight: 56 }} type="button" onClick={onClose}>OK</button>
@@ -1276,28 +1288,22 @@ function CustomerPage({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
-  const pendingOrder = useRef(false)
-  const submitRef = useRef<(who?: { name: string; phone: string; address: string }) => Promise<void>>(async () => {})
-  // Signed-in customer: fill name, phone and address automatically (never over what was typed).
-  useEffect(() => {
-    const fill = (p: CustomerProfile | null) => {
-      if (!p) return
-      setName(v => v.trim() ? v : p.name)
-      setPhone(v => v.trim() ? v : localPhone(p.phone))
-      setAddress(v => v.trim() ? v : p.address)
-    }
-    fill(readCustomerProfile())
-    const on = (e: Event) => {
-      const p = (e as CustomEvent<CustomerProfile | null>).detail
-      fill(p)
-      // Place Order was pressed while signed out: place it now with the account details.
-      if (p && pendingOrder.current) { pendingOrder.current = false; void submitRef.current({ name: p.name, phone: localPhone(p.phone), address: p.address }) }
-    }
-    const cancel = () => { pendingOrder.current = false }
-    window.addEventListener(PROFILE_EVENT, on)
-    window.addEventListener(CUSTOMER_OPEN_EVENT + '-cancel', cancel)
-    return () => { window.removeEventListener(PROFILE_EVENT, on); window.removeEventListener(CUSTOMER_OPEN_EVENT + '-cancel', cancel) }
-  }, [])
+  // "Save details": kept on this phone; next time the customer can reuse them with one tap or type new ones.
+  const [savedDetails, setSavedDetails] = useState<SavedDetails | null>(readSavedDetails)
+  const [savedOffer, setSavedOffer] = useState(() => !!readSavedDetails())
+  const [detailsSaved, setDetailsSaved] = useState(false)
+  const useSavedDetails = () => { if (savedDetails) { setName(savedDetails.name); setPhone(savedDetails.phone); setAddress(savedDetails.address) } setSavedOffer(false) }
+  const saveDetails = () => {
+    const next: FormErrors = {}
+    if (!name.trim()) next.name = t.errors.name
+    if (!validPhone(phone)) next.phone = t.errors.phone
+    if (!address.trim()) next.address = t.errors.address
+    setErrors(curr => ({ ...curr, name: next.name, phone: next.phone, address: next.address }))
+    if (Object.keys(next).length) return
+    const d = { name: name.trim(), phone: phone.trim(), address: address.trim() }
+    try { localStorage.setItem(SAVED_DETAILS_KEY, JSON.stringify(d)) } catch { /* storage unavailable */ }
+    setSavedDetails(d); setSavedOffer(false); setDetailsSaved(true); window.setTimeout(() => setDetailsSaved(false), 2500)
+  }
   const [locationLink, setLocationLink] = useState('')
   const [locationState, setLocationState] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle')
   const [rows, setRows] = useState<OrderRow[]>(createDefaultRows)
@@ -1306,6 +1312,7 @@ function CustomerPage({
   const [saving, setSaving] = useState(false)
   const orderRequest = useRef<{ fingerprint: string; reference: string } | null>(null)
   const [successRef, setSuccessRef] = useState('')
+  const [successDetails, setSuccessDetails] = useState<string[]>([])
   const [confirmDialog, setConfirmDialog] = useState<ConfirmState>({ isOpen: false, title: '', message: '', confirmLabel: '', cancelLabel: 'Cancel', isDangerous: false, onConfirm: () => undefined })
   const [cartOpen, setCartOpen] = useState(false)
   const [cartPrompt, setCartPrompt] = useState(false)
@@ -1422,15 +1429,6 @@ function CustomerPage({
 
   const formNow = () => ({ name, phone, address })
   const submit = async (who?: { name: string; phone: string; address: string }) => {
-    // Must be signed in to place an order: open Sign up (cart is kept) and place it right after.
-    if (!who && !readCustomerProfile()) {
-      if (!filledRows.length || filledRows.some(r => !r.itemName.trim() || !validOrderQuantity(r.quantityValue) || !validCustomerUnit(r.unitType))) {
-        setErrors({ items: isRtl ? 'ہر شے کا نام، مثبت مقدار اور اکائی منتخب کریں۔' : 'Enter an item name, positive quantity and unit for every item.' }); return
-      }
-      pendingOrder.current = true
-      window.dispatchEvent(new CustomEvent(CUSTOMER_OPEN_EVENT, { detail: formNow() }))
-      return
-    }
     const typed = formNow()
     const name = who?.name ?? typed.name, phone = who?.phone ?? typed.phone, address = who?.address ?? typed.address
     if (who) { setName(name); setPhone(phone); setAddress(address) }
@@ -1486,6 +1484,12 @@ function CustomerPage({
       draft.clearDraft()
       orderRequest.current = null
       try { sessionStorage.removeItem('ahwmb-order-request') } catch { /* no local cache */ }
+      setSuccessDetails([
+        `Name: ${name.trim()}`, `Phone: ${phone.trim()}`, `Address: ${address.trim()}`,
+        ...(locationLink.trim() ? [`Location: ${locationLink.trim()}`] : []),
+        '', 'Items:', ...items.map((i, n) => `${n + 1}. ${i.name} - ${i.quantity}`),
+        ...(notes.trim() ? ['', `Note: ${notes.trim()}`] : []),
+      ])
       setSuccessRef(await lookupOrderLabel(orderRef))
       setCartOpen(false)
     } catch (err) {
@@ -1499,11 +1503,10 @@ function CustomerPage({
       setSaving(false)
     }
   }
-  submitRef.current = submit
 
   return (
     <main className={`app-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}>
-      <PortalHeader customerAccount language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
+      <PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
       <ToastContainer toasts={toasts} dismiss={dismiss} />
 
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}
@@ -1532,6 +1535,11 @@ function CustomerPage({
             </div>
           </div>
 
+          {savedOffer && savedDetails && <div className="saved-details-offer">
+            <span>{isRtl ? 'محفوظ تفصیلات:' : 'Saved details:'} <strong>{savedDetails.name}</strong> ({savedDetails.phone})</span>
+            <div><button type="button" className="btn-submit" onClick={useSavedDetails}>{isRtl ? 'یہی استعمال کریں' : 'Use saved details'}</button>
+            <button type="button" className="btn-secondary" onClick={() => setSavedOffer(false)}>{isRtl ? 'نئی تفصیلات لکھیں' : 'Enter new details'}</button></div>
+          </div>}
           <div className="field-group">
             <label className={`field ${errors.name ? 'field--error' : ''}`}>
               <span className="field-label">{t.name} <b className="req">*</b></span>
@@ -1580,6 +1588,10 @@ function CustomerPage({
               </div>
               {errors.address && <small className="field-error-msg">{errors.address}</small>}
             </label>
+            <div className="save-details-row">
+              <button type="button" className="btn-secondary" onClick={saveDetails}><Check size={16} /> {isRtl ? 'تفصیلات محفوظ کریں' : 'Save details'}</button>
+              {detailsSaved && <small role="status">{isRtl ? 'محفوظ ہو گئیں۔ اگلی بار ایک ٹچ سے استعمال کریں۔' : 'Saved. Next time reuse them with one tap.'}</small>}
+            </div>
 
             <div className="location-group">
               <span className="field-label">{t.location}</span>
@@ -1901,6 +1913,7 @@ function CustomerPage({
       {successRef && (
         <SuccessModal
           reference={successRef}
+          details={successDetails}
           language={language}
           onClose={() => {
             setSuccessRef('')
@@ -3766,9 +3779,16 @@ function AdminPage({
                       ...(financials.deposit ? [`Deposit: Rs. ${invoiceNumber(financials.deposit)}`] : []),
                       ...(financials.balance || financials.deposit ? [`Amount to pay: Rs. ${invoiceNumber(financials.remainingBalance)}`] : []),
                       '',
-                      'Is your order confirmed? Please reply:',
-                      '1 = CONFIRM',
-                      '2 = NOT CONFIRM',
+                      '1) Is your order confirmed? Please reply:',
+                      'CONFIRMED - please send my order',
+                      'NOT CONFIRMED - please cancel my order',
+                      '',
+                      '2) Payment method? Please reply one:',
+                      'Cash on Delivery',
+                      'Online payment (bank transfer / Easypaisa / JazzCash)',
+                      '',
+                      '3) Please share your LIVE LOCATION in this chat',
+                      '(tap the attach / + button, then Location, then Share live location) so we can deliver to the right place.',
                       '',
                       'AHWMB - WhatsApp / Call: 0321 9229419',
                     ].join(NL))

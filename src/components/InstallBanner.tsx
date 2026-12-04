@@ -17,8 +17,14 @@ function iosDismissedRecently() {
 /** Safari's Share icon (square with an up arrow), drawn inline so it matches what the user sees. */
 const ShareIcon = () => <svg className="ios-share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
 
+// Catch the browser's install offer as soon as this file loads (it often fires before the banner shows).
+let early: BeforeInstallPromptEvent | null = null
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); early = e as BeforeInstallPromptEvent; window.dispatchEvent(new Event('ahwmb-install-ready')) })
+}
+
 export function InstallBanner({ language }: { language: string }) {
-  const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null)
+  const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(() => early)
   const [dismissed, setDismissed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [installed, setInstalled] = useState(false)
@@ -30,9 +36,13 @@ export function InstallBanner({ language }: { language: string }) {
       if (!window.matchMedia('(display-mode: standalone)').matches) setPrompt(event as BeforeInstallPromptEvent)
     }
     const complete = () => { setInstalled(true); setPrompt(null) }
+    const ready = () => { if (early && !isInstalled()) setPrompt(early) }
+    ready()
+    window.addEventListener('ahwmb-install-ready', ready)
     window.addEventListener('beforeinstallprompt', available)
     window.addEventListener('appinstalled', complete)
     return () => {
+      window.removeEventListener('ahwmb-install-ready', ready)
       window.removeEventListener('beforeinstallprompt', available)
       window.removeEventListener('appinstalled', complete)
     }
@@ -41,7 +51,7 @@ export function InstallBanner({ language }: { language: string }) {
     if (!prompt || busy) return
     setBusy(true)
     try { await prompt.prompt(); await prompt.userChoice }
-    finally { setPrompt(null); setBusy(false) }
+    finally { early = null; setPrompt(null); setBusy(false) }
   }
 
   if (dismissed) return null
@@ -55,11 +65,7 @@ export function InstallBanner({ language }: { language: string }) {
       <span aria-hidden="true">📱</span>
       <div className="install-banner-text">
         <strong>{ur ? 'AHWMB ایپ iPhone پر انسٹال کریں' : 'Install AHWMB on your iPhone'}</strong>
-        <ol className="ios-install-steps">
-          <li>{ur ? 'Safari میں نیچے' : 'In Safari, tap'} <ShareIcon /> <b>{ur ? 'شیئر' : 'Share'}</b> {ur ? 'دبائیں' : 'at the bottom'}</li>
-          <li>{ur ? 'نیچے اسکرول کر کے' : 'Scroll down and tap'} <b>{ur ? '"Add to Home Screen"' : '“Add to Home Screen”'}</b></li>
-          <li>{ur ? 'اوپر' : 'Tap'} <b>{ur ? '"Add"' : '“Add”'}</b> {ur ? 'دبائیں' : 'at the top right'}</li>
-        </ol>
+        <span>{ur ? 'شیئر' : 'Tap'} <ShareIcon /> {ur ? 'دبا کر "Add to Home Screen" چنیں' : 'then "Add to Home Screen"'}</span>
       </div>
       <button type="button" className="install-banner-dismiss" onClick={dismissIos} aria-label={ur ? 'بند کریں' : 'Dismiss'}>✕</button>
     </div>
