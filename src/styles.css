@@ -3253,3 +3253,8 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .supplier-suggest li.is-active, .supplier-suggest li:hover { background:#e8f4ec; }
 .acct-totals .acct-print { margin-left:auto; }
 .acct-totals .acct-print + .ledger-delete-btn { margin-left:0; }
+.order-wa-actions { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.order-wa-btn { display:inline-flex; align-items:center; justify-content:center; min-height:46px; text-decoration:none; text-align:center; }
+.order-wa-btn.is-disabled { opacity:.5; pointer-events:none; }
+.customer-account-form { display:flex; flex-direction:column; gap:10px; }
+.customer-profile-btn { background:#e8f4ec; }

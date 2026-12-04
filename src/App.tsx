@@ -15,6 +15,7 @@ import { ConnectionStatus } from './components/ConnectionStatus'
 import { searchOrders } from './lib/searchOrders'
 import { saveCustomerOrder, saveStaffOrder } from './lib/saveRequests'
 import { friendlyError } from './lib/errors'
+import { CustomerAccount, PROFILE_EVENT, localPhone, readCustomerProfile, type CustomerProfile } from './components/CustomerAccount'
 import { encodeOrderTag } from './lib/commission'
 import { ActivityLog } from './components/ActivityLog'
 import { PurchaseReport } from './components/PurchaseReport'
@@ -63,6 +64,13 @@ const loadDbProducts = async (): Promise<boolean> => {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
+/** Free WhatsApp link (wa.me) to a customer's number with the message ready to send. '' if no valid number. */
+const customerWhatsApp = (phone: string, text: string) => {
+  let d = String(phone || '').replace(/\D/g, '')
+  if (d.startsWith('0')) d = '92' + d.slice(1)
+  if (d.length === 10 && d.startsWith('3')) d = '92' + d
+  return /^92\d{10}$/.test(d) ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : ''
+}
 /** The shop's own WhatsApp number (same as its phone: +92 321 9229419). */
 const SHOP_WHATSAPP = (import.meta.env.VITE_WHATSAPP_NUMBER || '923219229419').replace(/D/g, '')
 const SHOPKEEPER_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || import.meta.env.VITE_SHOPKEEPER_WHATSAPP || '923219229419'
@@ -1169,10 +1177,12 @@ async function notifyNewOrder(order: {
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 function PortalHeader({
-  language, setLanguage, onAdmin, isAuthenticated, adminEmail, showConnection = true,
+  language, setLanguage, onAdmin, isAuthenticated, adminEmail, showConnection = true, customerAccount = false,
 }: {
   language: Language; setLanguage: (v: Language) => void
   onAdmin: () => void; isAuthenticated: boolean; adminEmail?: string; showConnection?: boolean
+  /** Show the customer Sign up / Sign in (or profile icon) button. */
+  customerAccount?: boolean
 }) {
   const t = copy[language]
 
@@ -1191,6 +1201,7 @@ function PortalHeader({
       </div>
       <div className="header-actions">
         <div className="easy-badge">{t.easy}</div>
+        {customerAccount && <CustomerAccount ur={language === 'ur'} />}
         {isAuthenticated ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button> : <button type="button" className="btn-header-icon" onClick={onAdmin}>
           <LogIn size={16} />
           <span>{t.login}</span>
@@ -1266,6 +1277,19 @@ function CustomerPage({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
+  // Signed-in customer: fill name, phone and address automatically (never over what was typed).
+  useEffect(() => {
+    const fill = (p: CustomerProfile | null) => {
+      if (!p) return
+      setName(v => v.trim() ? v : p.name)
+      setPhone(v => v.trim() ? v : localPhone(p.phone))
+      setAddress(v => v.trim() ? v : p.address)
+    }
+    fill(readCustomerProfile())
+    const on = (e: Event) => fill((e as CustomEvent<CustomerProfile | null>).detail)
+    window.addEventListener(PROFILE_EVENT, on)
+    return () => window.removeEventListener(PROFILE_EVENT, on)
+  }, [])
   const [locationLink, setLocationLink] = useState('')
   const [locationState, setLocationState] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle')
   const [rows, setRows] = useState<OrderRow[]>(createDefaultRows)
@@ -1457,7 +1481,7 @@ function CustomerPage({
 
   return (
     <main className={`app-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}>
-      <PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
+      <PortalHeader customerAccount language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
       <ToastContainer toasts={toasts} dismiss={dismiss} />
 
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}
@@ -3689,6 +3713,38 @@ function AdminPage({
                       <Send size={18} /> {t.sharePdf}
                     </button>
                   )}
+                  {/* Free WhatsApp links to the customer (open the shop's WhatsApp with the message ready; press Send). */}
+                  {(() => {
+                    const ref = orderLabel(selected)
+                    const lines = pricedItems.filter(i => i.name.trim()).map((i, n) => `${n + 1}. ${i.name} — ${pdfQuantityText(Number(i.quantity_value) || 0, i.unit_type)}${Number(i.total) ? ` — Rs. ${invoiceNumber(Number(i.total))}` : ''}`)
+                    const received = customerWhatsApp(selected.customer_phone, `Assalamoalaikum ${selected.customer_name}!
+
+Your order ${ref} has been submitted to AHWMB (Adam Haji Wali Muhammad & Brothers). We will contact you soon to confirm prices and delivery.
+
+Thank you for ordering!
+AHWMB — +92 321 9229419`)
+                    const confirm = customerWhatsApp(selected.customer_phone, `Assalamoalaikum ${selected.customer_name}!
+
+Your AHWMB order ${ref}:
+${lines.join(String.fromCharCode(10))}
+
+Total amount: Rs. ${invoiceNumber(financials.totalAmount)}${financials.balance ? `
+Previous balance: Rs. ${invoiceNumber(financials.balance)}` : ''}${financials.deposit ? `
+Deposit: Rs. ${invoiceNumber(financials.deposit)}` : ''}
+Amount to pay: Rs. ${invoiceNumber(financials.remainingBalance)}
+
+Is your order confirmed? Please reply:
+✅ CONFIRM
+❌ NOT CONFIRM
+
+AHWMB — +92 321 9229419`)
+                    if (!received) return <p className="form-message">No valid mobile number on this order, so WhatsApp messages can't be sent. Fix it with Edit Customer Info.</p>
+                    return <div className="order-wa-actions">
+                      <a className="btn-secondary order-wa-btn" href={received} target="_blank" rel="noopener noreferrer">WhatsApp: order received</a>
+                      <a className={`btn-submit order-wa-btn${invoiceDirty ? ' is-disabled' : ''}`} href={invoiceDirty ? undefined : confirm} target="_blank" rel="noopener noreferrer" aria-disabled={invoiceDirty} title={invoiceDirty ? 'Save the invoice first' : undefined}>WhatsApp: confirm order (amount + items)</a>
+                      {invoiceDirty && <small className="panel-sub">Save the invoice first, so the customer gets the final amount.</small>}
+                    </div>
+                  })()}
                   <ActivityLog entity="orders" recordId={selected.id} revision={selected.version} />
                 </div>
               </>
