@@ -7,6 +7,8 @@ import { friendlyError } from '../lib/errors'
 export type CustomerProfile = { token: string; name: string; phone: string; address: string }
 const KEY = 'ahwmb-customer-profile'
 export const PROFILE_EVENT = 'ahwmb-customer-profile'
+/** Ask the header to open Sign up (detail: name/phone/address already typed). Used by Place Order. */
+export const CUSTOMER_OPEN_EVENT = 'ahwmb-customer-open'
 
 export function readCustomerProfile(): CustomerProfile | null {
   try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && p.token ? p as CustomerProfile : null } catch { return null }
@@ -38,7 +40,20 @@ export function CustomerAccount({ ur }: { ur: boolean }) {
     })
   }, [])
 
+  const [forOrder, setForOrder] = useState(false)
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ name?: string; phone?: string; address?: string }>).detail || {}
+      setMessage(''); setMode('signup'); setForOrder(true)
+      setForm({ name: d.name || '', phone: d.phone || '', address: d.address || '' })
+      setOpen(true)
+    }
+    window.addEventListener(CUSTOMER_OPEN_EVENT, on)
+    return () => window.removeEventListener(CUSTOMER_OPEN_EVENT, on)
+  }, [])
+
   const openPanel = () => {
+    setForOrder(false)
     setMessage('')
     if (profile) { setMode('profile'); setForm({ name: profile.name, phone: localPhone(profile.phone), address: profile.address }) }
     else { setMode('signup'); setForm({ name: '', phone: '', address: '' }) }
@@ -62,6 +77,8 @@ export function CustomerAccount({ ur }: { ur: boolean }) {
     finally { setBusy(false) }
   }
 
+  // Closed without signing in: the pending order is not placed.
+  const close = () => { setOpen(false); if (forOrder) window.dispatchEvent(new CustomEvent(CUSTOMER_OPEN_EVENT + '-cancel')) }
   const signOut = () => { storeProfile(null); setProfile(null); setOpen(false) }
   const L = (en: string, u: string) => (ur ? u : en)
 
@@ -69,12 +86,13 @@ export function CustomerAccount({ ur }: { ur: boolean }) {
     {profile
       ? <button type="button" className="btn-header-icon customer-profile-btn" onClick={openPanel} aria-label={L('My profile', 'میری پروفائل')} title={profile.name}><UserRound size={18} /><span>{profile.name.split(' ')[0]}</span></button>
       : <button type="button" className="btn-header-icon" onClick={openPanel}><UserRound size={16} /><span>{L('Sign up / Sign in', 'اکاؤنٹ بنائیں / لاگ ان')}</span></button>}
-    {open && createPortal(<div className="portal-embed purchase-portal"><div className="purchase-modal-backdrop" role="presentation" onClick={() => { if (!busy) setOpen(false) }}>
+    {open && createPortal(<div className="portal-embed purchase-portal"><div className="purchase-modal-backdrop" role="presentation" onClick={() => { if (!busy) close() }}>
       <div className="purchase-modal customer-account-modal" role="dialog" aria-modal="true" aria-labelledby="customer-account-title" onClick={e => e.stopPropagation()} dir={ur ? 'rtl' : 'ltr'}>
         <div className="purchase-modal-head">
           <h3 id="customer-account-title">{mode === 'profile' ? L('My profile', 'میری پروفائل') : mode === 'signup' ? L('Create your account', 'اکاؤنٹ بنائیں') : L('Sign in', 'لاگ ان')}</h3>
-          <button type="button" className="btn-secondary" onClick={() => setOpen(false)} aria-label="Close">✕</button>
+          <button type="button" className="btn-secondary" onClick={close} aria-label="Close">✕</button>
         </div>
+        {forOrder && mode !== 'profile' && <p className="panel-sub">{L('Please sign up or sign in to place your order. Your cart is kept and the order is placed right after.', 'آرڈر دینے کے لیے اکاؤنٹ بنائیں یا لاگ ان کریں۔ آپ کی ٹوکری محفوظ ہے اور آرڈر فوراً جمع ہو جائے گا۔')}</p>}
         {mode !== 'profile' && <div className="deposit-methods">
           <button type="button" className={`deposit-method${mode === 'signup' ? ' is-active' : ''}`} onClick={() => { setMode('signup'); setMessage('') }}>{L('Sign up', 'اکاؤنٹ بنائیں')}</button>
           <button type="button" className={`deposit-method${mode === 'signin' ? ' is-active' : ''}`} onClick={() => { setMode('signin'); setMessage('') }}>{L('Sign in', 'لاگ ان')}</button>
@@ -84,7 +102,7 @@ export function CustomerAccount({ ur }: { ur: boolean }) {
           <label className="field"><span className="field-label">{L('Phone number', 'فون نمبر')}</span><input className="field-input" required type="tel" inputMode="tel" autoComplete="tel" placeholder="03xx xxxxxxx" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
           {mode !== 'signin' && <label className="field"><span className="field-label">{L('Address', 'پتہ')}</span><textarea className="field-textarea" required autoComplete="street-address" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></label>}
           {message && <p className="form-message" role="status">{message}</p>}
-          <button type="submit" className="btn-submit" disabled={busy}>{busy ? L('Please wait…', 'انتظار کریں…') : mode === 'profile' ? L('Save details', 'محفوظ کریں') : mode === 'signup' ? L('Create account', 'اکاؤنٹ بنائیں') : L('Sign in', 'لاگ ان')}</button>
+          <button type="submit" className="btn-submit" disabled={busy}>{busy ? L('Please wait…', 'انتظار کریں…') : mode === 'profile' ? L('Save details', 'محفوظ کریں') : mode === 'signup' ? (forOrder ? L('Create account & place order', 'اکاؤنٹ بنائیں اور آرڈر دیں') : L('Create account', 'اکاؤنٹ بنائیں')) : (forOrder ? L('Sign in & place order', 'لاگ ان کریں اور آرڈر دیں') : L('Sign in', 'لاگ ان'))}</button>
           {mode === 'signin' && <p className="panel-sub">{L('Use the same mobile number and name you signed up with.', 'وہی فون نمبر اور نام لکھیں جو اکاؤنٹ بناتے وقت لکھا تھا۔')}</p>}
         </form>
         {mode === 'profile' && <button type="button" className="btn-secondary" onClick={signOut}>{L('Sign out on this device', 'اس ڈیوائس سے لاگ آؤٹ')}</button>}

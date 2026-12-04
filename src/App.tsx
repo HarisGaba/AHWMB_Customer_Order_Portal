@@ -15,9 +15,8 @@ import { ConnectionStatus } from './components/ConnectionStatus'
 import { searchOrders } from './lib/searchOrders'
 import { saveCustomerOrder, saveStaffOrder } from './lib/saveRequests'
 import { friendlyError } from './lib/errors'
-import { CustomerAccount, PROFILE_EVENT, localPhone, readCustomerProfile, type CustomerProfile } from './components/CustomerAccount'
+import { CustomerAccount, CUSTOMER_OPEN_EVENT, PROFILE_EVENT, localPhone, readCustomerProfile, type CustomerProfile } from './components/CustomerAccount'
 import { encodeOrderTag } from './lib/commission'
-import { ActivityLog } from './components/ActivityLog'
 import { PurchaseReport } from './components/PurchaseReport'
 export { PurchaseReport } from './components/PurchaseReport'
 import { PurchaseSection } from './components/PurchaseAccounts'
@@ -72,7 +71,7 @@ const customerWhatsApp = (phone: string, text: string) => {
   return /^92\d{10}$/.test(d) ? `https://wa.me/${d}?text=${encodeURIComponent(text)}` : ''
 }
 /** The shop's own WhatsApp number (same as its phone: +92 321 9229419). */
-const SHOP_WHATSAPP = (import.meta.env.VITE_WHATSAPP_NUMBER || '923219229419').replace(/D/g, '')
+const SHOP_WHATSAPP = (import.meta.env.VITE_WHATSAPP_NUMBER || '923219229419').replace(/\D/g, '')
 const SHOPKEEPER_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || import.meta.env.VITE_SHOPKEEPER_WHATSAPP || '923219229419'
 const SAVED_CUSTOMERS = [
   ['AHMED STORE', 'MANZOOR COLONY'], ['NAZAR KHAN', 'MANZOOR COLONY'], ['HAJI HAIDER GUL', 'CANT'],
@@ -224,7 +223,7 @@ const formatDateShort = (value: string | Date) =>
   }).format(new Date(value))
 
 const buildAdminWhatsAppLink = (order: OrderRecord) => {
-  const message = `*AHWMB Order ${orderLabel(order)}*\nCustomer: ${order.customer_name}\nAddress: ${order.customer_address}\nDate: ${formatDateShort(order.created_at)}\n\nItems:\n${order.items.map((item, index) => `${index + 1}. ${item.name} — ${item.quantity_value} ${item.unit_type} × Rs.${item.unit_price} = Rs.${item.total}`).join('\n')}\n\n*Grand Total: Rs.${order.grand_total.toLocaleString('en-PK')}*\n\n_Sent from AHWMB Customer Portal_`
+  const message = `*AHWMB Order ${orderLabel(order)}*\nCustomer: ${order.customer_name}\nAddress: ${order.customer_address}\nDate: ${formatDateShort(order.created_at)}\n\nItems:\n${order.items.map((item, index) => `${index + 1}. ${item.name} - ${item.quantity_value} ${item.unit_type} x Rs.${item.unit_price} = Rs.${item.total}`).join('\n')}\n\n*Grand Total: Rs.${order.grand_total.toLocaleString('en-PK')}*\n\n_Sent from AHWMB Customer Portal_`
   return `https://wa.me/?text=${encodeURIComponent(message)}`
 }
 
@@ -1202,7 +1201,7 @@ function PortalHeader({
       <div className="header-actions">
         <div className="easy-badge">{t.easy}</div>
         {customerAccount && <CustomerAccount ur={language === 'ur'} />}
-        {isAuthenticated ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button> : <button type="button" className="btn-header-icon" onClick={onAdmin}>
+        {customerAccount ? null : isAuthenticated ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button> : <button type="button" className="btn-header-icon" onClick={onAdmin}>
           <LogIn size={16} />
           <span>{t.login}</span>
         </button>}
@@ -1277,6 +1276,8 @@ function CustomerPage({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
+  const pendingOrder = useRef(false)
+  const submitRef = useRef<(who?: { name: string; phone: string; address: string }) => Promise<void>>(async () => {})
   // Signed-in customer: fill name, phone and address automatically (never over what was typed).
   useEffect(() => {
     const fill = (p: CustomerProfile | null) => {
@@ -1286,9 +1287,16 @@ function CustomerPage({
       setAddress(v => v.trim() ? v : p.address)
     }
     fill(readCustomerProfile())
-    const on = (e: Event) => fill((e as CustomEvent<CustomerProfile | null>).detail)
+    const on = (e: Event) => {
+      const p = (e as CustomEvent<CustomerProfile | null>).detail
+      fill(p)
+      // Place Order was pressed while signed out: place it now with the account details.
+      if (p && pendingOrder.current) { pendingOrder.current = false; void submitRef.current({ name: p.name, phone: localPhone(p.phone), address: p.address }) }
+    }
+    const cancel = () => { pendingOrder.current = false }
     window.addEventListener(PROFILE_EVENT, on)
-    return () => window.removeEventListener(PROFILE_EVENT, on)
+    window.addEventListener(CUSTOMER_OPEN_EVENT + '-cancel', cancel)
+    return () => { window.removeEventListener(PROFILE_EVENT, on); window.removeEventListener(CUSTOMER_OPEN_EVENT + '-cancel', cancel) }
   }, [])
   const [locationLink, setLocationLink] = useState('')
   const [locationState, setLocationState] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle')
@@ -1412,7 +1420,20 @@ function CustomerPage({
     setNotes(''); setErrors({}); setLocationState('idle')
   }
 
-  const submit = async () => {
+  const formNow = () => ({ name, phone, address })
+  const submit = async (who?: { name: string; phone: string; address: string }) => {
+    // Must be signed in to place an order: open Sign up (cart is kept) and place it right after.
+    if (!who && !readCustomerProfile()) {
+      if (!filledRows.length || filledRows.some(r => !r.itemName.trim() || !validOrderQuantity(r.quantityValue) || !validCustomerUnit(r.unitType))) {
+        setErrors({ items: isRtl ? 'ہر شے کا نام، مثبت مقدار اور اکائی منتخب کریں۔' : 'Enter an item name, positive quantity and unit for every item.' }); return
+      }
+      pendingOrder.current = true
+      window.dispatchEvent(new CustomEvent(CUSTOMER_OPEN_EVENT, { detail: formNow() }))
+      return
+    }
+    const typed = formNow()
+    const name = who?.name ?? typed.name, phone = who?.phone ?? typed.phone, address = who?.address ?? typed.address
+    if (who) { setName(name); setPhone(phone); setAddress(address) }
     const next: FormErrors = {}
     if (!name.trim()) next.name = t.errors.name
     if (!validPhone(phone)) next.phone = t.errors.phone
@@ -1478,6 +1499,7 @@ function CustomerPage({
       setSaving(false)
     }
   }
+  submitRef.current = submit
 
   return (
     <main className={`app-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}>
@@ -1897,7 +1919,7 @@ function CustomerPage({
 
 // ─── Login Page ───────────────────────────────────────────────────────────────
 /** Where the login was opened from: /login?next=/pos (POS) — otherwise the portal. */
-const loginNext = () => new URLSearchParams(window.location.search).get('next')
+const loginNext = () => new URLSearchParams(window.location.search).get('next') || (window.location.pathname === '/admin' ? '/admin' : null)
 
 function LoginPage({
   language, setLanguage, onAuth, isAuthenticated, adminEmail,
@@ -3716,28 +3738,40 @@ function AdminPage({
                   {/* Free WhatsApp links to the customer (open the shop's WhatsApp with the message ready; press Send). */}
                   {(() => {
                     const ref = orderLabel(selected)
-                    const lines = pricedItems.filter(i => i.name.trim()).map((i, n) => `${n + 1}. ${i.name} — ${pdfQuantityText(Number(i.quantity_value) || 0, i.unit_type)}${Number(i.total) ? ` — Rs. ${invoiceNumber(Number(i.total))}` : ''}`)
-                    const received = customerWhatsApp(selected.customer_phone, `Assalamoalaikum ${selected.customer_name}!
-
-Your order ${ref} has been submitted to AHWMB (Adam Haji Wali Muhammad & Brothers). We will contact you soon to confirm prices and delivery.
-
-Thank you for ordering!
-AHWMB — +92 321 9229419`)
-                    const confirm = customerWhatsApp(selected.customer_phone, `Assalamoalaikum ${selected.customer_name}!
-
-Your AHWMB order ${ref}:
-${lines.join(String.fromCharCode(10))}
-
-Total amount: Rs. ${invoiceNumber(financials.totalAmount)}${financials.balance ? `
-Previous balance: Rs. ${invoiceNumber(financials.balance)}` : ''}${financials.deposit ? `
-Deposit: Rs. ${invoiceNumber(financials.deposit)}` : ''}
-Amount to pay: Rs. ${invoiceNumber(financials.remainingBalance)}
-
-Is your order confirmed? Please reply:
-✅ CONFIRM
-❌ NOT CONFIRM
-
-AHWMB — +92 321 9229419`)
+                    const NL = String.fromCharCode(10)
+                    const lines = pricedItems.filter(i => i.name.trim()).map((i, n) => `${n + 1}. ${i.name.trim()} - ${pdfQuantityText(Number(i.quantity_value) || 0, i.unit_type)}${Number(i.total) ? ` - Rs. ${invoiceNumber(Number(i.total))}` : ''}`)
+                    // Plain text only (no emoji or special dashes) so every phone shows it cleanly.
+                    const received = customerWhatsApp(selected.customer_phone, [
+                      `Assalam o Alaikum ${selected.customer_name.trim()},`,
+                      '',
+                      `Your order ${ref} has been submitted to AHWMB (Adam Haji Wali Muhammad & Brothers).`,
+                      'We will contact you soon to confirm prices and delivery.',
+                      '',
+                      'Thank you for ordering.',
+                      'AHWMB - WhatsApp / Call: 0321 9229419',
+                    ].join(NL))
+                    const confirm = customerWhatsApp(selected.customer_phone, [
+                      `Assalam o Alaikum ${selected.customer_name.trim()},`,
+                      '',
+                      `Order: ${ref}`,
+                      `Name: ${selected.customer_name.trim()}`,
+                      `Phone: ${selected.customer_phone}`,
+                      ...(selected.customer_address?.trim() ? [`Address: ${selected.customer_address.trim()}`] : []),
+                      '',
+                      'Items:',
+                      ...lines,
+                      '',
+                      `Total amount: Rs. ${invoiceNumber(financials.totalAmount)}`,
+                      ...(financials.balance ? [`Previous balance: Rs. ${invoiceNumber(financials.balance)}`] : []),
+                      ...(financials.deposit ? [`Deposit: Rs. ${invoiceNumber(financials.deposit)}`] : []),
+                      ...(financials.balance || financials.deposit ? [`Amount to pay: Rs. ${invoiceNumber(financials.remainingBalance)}`] : []),
+                      '',
+                      'Is your order confirmed? Please reply:',
+                      '1 = CONFIRM',
+                      '2 = NOT CONFIRM',
+                      '',
+                      'AHWMB - WhatsApp / Call: 0321 9229419',
+                    ].join(NL))
                     if (!received) return <p className="form-message">No valid mobile number on this order, so WhatsApp messages can't be sent. Fix it with Edit Customer Info.</p>
                     return <div className="order-wa-actions">
                       <a className="btn-secondary order-wa-btn" href={received} target="_blank" rel="noopener noreferrer">WhatsApp: order received</a>
@@ -3745,7 +3779,6 @@ AHWMB — +92 321 9229419`)
                       {invoiceDirty && <small className="panel-sub">Save the invoice first, so the customer gets the final amount.</small>}
                     </div>
                   })()}
-                  <ActivityLog entity="orders" recordId={selected.id} revision={selected.version} />
                 </div>
               </>
             )}
@@ -4069,9 +4102,23 @@ export default function App() {
     if (standalone && hasPortalAccess(access)) navigate('/admin')
   }, [path, access])
 
+  // /admin shows the admin login form itself when nobody is signed in on this device.
+  const [adminSession, setAdminSession] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (path !== '/admin') return
+    if (!supabase) { setAdminSession(false); return }
+    void supabase.auth.getSession().then(({ data }) => setAdminSession(!!data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setAdminSession(!!session))
+    return () => sub.subscription.unsubscribe()
+  }, [path])
+
   const props = { language, setLanguage, onAuth, isAuthenticated, adminEmail }
 
   if (path === '/login') return <LoginPage {...props} />
-  if (path === '/admin') return <AdminPage {...props} access={access} />
+  if (path === '/admin') {
+    if (adminSession === null) return <main className="app-shell"><p style={{ padding: 48, textAlign: 'center', fontWeight: 700 }}>Loading…</p></main>
+    if (!adminSession) return <LoginPage {...props} />
+    return <AdminPage {...props} access={access} />
+  }
   return <CustomerPage {...props} />
 }
