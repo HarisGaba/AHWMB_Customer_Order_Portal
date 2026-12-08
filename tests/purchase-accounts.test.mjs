@@ -64,6 +64,11 @@ test('purchase accounts start empty; earlier auto-made accounts are hidden (kept
  assert.equal((await db.query("select method from purchase_account_deposits where id=$1",[dp.id])).rows[0].method, "Cheque")
  await db.query("select remove_purchase_deposit($1)",[dp.id])
  assert.ok((await db.query("select archived_at from purchase_account_deposits where id=$1",[dp.id])).rows[0].archived_at)
+ // Deposit Edit in Purchase Report = remove old + add corrected: Accounts shows only the corrected one.
+ const { rows: [dp2] } = await db.query("select * from add_purchase_deposit($1,$2,$3,$4,$5)",[pid, 7000, "2026-11-25", "", "Online"])
+ const live = (await db.query("select id, amount, date::text d, method from purchase_account_deposits where account_id=$1 and archived_at is null",[mine.id])).rows
+ assert.deepEqual(live.map(r => [r.id, Number(r.amount), r.d, r.method]), [[dp2.id, 7000, "2026-11-25", "Online"]])
+ await db.query("select remove_purchase_deposit($1)",[dp2.id])
  await db.query("select archive_purchase($1)",[pid])
  assert.ok((await db.query("select archived_at from purchase_lines where id=$1",[pid])).rows[0].archived_at)
  await db.exec("reset role")
