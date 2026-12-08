@@ -50,6 +50,9 @@ export function PurchaseReport() {
  const [knownParties, setKnownParties] = useState<string[]>([])
  const [suggestIndex, setSuggestIndex] = useState(0)
  const [originalParty, setOriginalParty] = useState('')
+ // Purchase row being edited inside the table, and deposit being edited in Details.
+ const [rowEdit, setRowEdit] = useState<Purchase | null>(null)
+ const [depEdit, setDepEdit] = useState<{ id: string; amount: string; date: string; method: Method } | null>(null)
  const loadSuppliers = useCallback(async () => {
   if (!supabase) return
   const { data, error } = await supabase.from('purchase_accounts').select('name').is('archived_at', null).order('name')
@@ -109,13 +112,13 @@ export function PurchaseReport() {
  const isEditing = draft.version != null || draft.localRevision != null
 
  const startEdit = (r: Purchase) => {
-  if (dirty && !window.confirm('Discard unsaved purchase changes?')) return
-  setDraft({ quantity: '', ...r }); setOriginalParty(r.party); setDirty(false); setMessage(`Editing ${r.party}. Change the details above and press Save changes.`)
-  formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  if (rowEdit && rowEdit.id !== r.id && !window.confirm('Discard unsaved changes on the other row?')) return
+  setRowEdit({ quantity: '', ...r }); setOriginalParty(r.party); setMessage('')
  }
 
  const allSuppliers = suppliers == null ? null : [...new Map([...knownParties, ...suppliers].map(n => [n.trim().toLowerCase(), n.trim()])).values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
- const save = async () => {
+ const save = async (d: Purchase = draft, editing = isEditing, done = () => { setDirty(false); setDraft(blank()) }) => {
+  const draft = d, isEditing = editing
   // A new purchase (or a changed supplier) must belong to an account created under Accounts.
   if (suppliers && draft.party.trim()) {
    const match = (allSuppliers || []).find(n => n.trim().toLowerCase() === draft.party.trim().toLowerCase())
@@ -134,7 +137,7 @@ export function PurchaseReport() {
     return write()
    }
    const result = await persistPurchase(supabase, draft, localSave, deviceMode)
-   setDirty(false); setDraft(blank())
+   done()
    setMessage(result.destination === 'device' ? 'Purchase saved on this device. Not synced to other devices; keep a downloaded backup.' : isEditing ? 'Changes saved to database.' : 'Purchase saved to database.')
    void load()
   } catch (e) { setMessage(friendlyError(e, 'Purchase could not save. Your form is preserved; please retry.')) }
@@ -162,6 +165,27 @@ export function PurchaseReport() {
   saving.current = true; setBusy(true)
   try { const { error } = await supabase.rpc('remove_purchase_deposit', { p_id: d.id }); if (error) throw error; setMessage('Deposit removed.'); await load() }
   catch (e) { setMessage(friendlyError(e)) }
+  finally { saving.current = false; setBusy(false) }
+ }
+ // Edit a deposit: the old entry is removed (kept in database history) and the corrected one saved.
+ const saveDepositEdit = async (r: Purchase, old: Deposit) => {
+  if (!supabase || saving.current || !depEdit) return
+  const amount = Number(depEdit.amount)
+  if (!Number.isFinite(amount) || amount <= 0 || !depEdit.date) { setMessage('Enter a deposit amount above 0 and its date.'); return }
+  if (cents(amount) > cents(remainingFor(r)) + cents(old.amount)) { setMessage(`This deposit is more than the remaining balance (${rs(remainingFor(r) + Number(old.amount))}).`); return }
+  saving.current = true; setBusy(true); setMessage('')
+  try {
+   const removed = await supabase.rpc('remove_purchase_deposit', { p_id: old.id })
+   if (removed.error) throw removed.error
+   const added = await supabase.rpc('add_purchase_deposit', { p_purchase: r.id, p_amount: amount, p_date: depEdit.date, p_note: '', p_method: depEdit.method })
+   if (added.error) {
+    // Put the original deposit back so nothing is lost.
+    await supabase.rpc('add_purchase_deposit', { p_purchase: r.id, p_amount: Number(old.amount), p_date: old.date, p_note: '', p_method: old.method || 'Cash' })
+    throw added.error
+   }
+   setDepEdit(null); setMessage(`Deposit updated to ${rs(amount)} (${depEdit.method}) for ${r.party}.`)
+   await load()
+  } catch (e) { setMessage(friendlyError(e)) }
   finally { saving.current = false; setBusy(false) }
  }
  const deletePurchase = async (r: Purchase) => {
@@ -239,6 +263,22 @@ It stays saved in the database and in Activity history.`)) return
     const local = r.localRevision != null
     const paid = paidFor(r.id), remaining = remainingFor(r), settled = !local && depositsReady && remaining === 0
     const canDeposit = !local && depositsReady
+    if (rowEdit && rowEdit.id === r.id && rowEdit.localRevision == r.localRevision) {
+     const set = (k: 'party' | 'item' | 'quantity' | 'amount' | 'date', v: string) => setRowEdit({ ...rowEdit, [k]: v })
+     return <tr key={`${r.id}-${local ? 'device' : 'database'}`} className="purchase-edit-row">
+      <td><input className="report-cell-input" list="purchase-supplier-options" value={rowEdit.party} onChange={e => set('party', e.target.value)} aria-label="Supplier" /></td>
+      <td><input className="report-cell-input" value={rowEdit.item ?? ''} onChange={e => set('item', e.target.value)} aria-label="Item" /></td>
+      <td><input className="report-cell-input" value={rowEdit.quantity ?? ''} onChange={e => set('quantity', e.target.value)} aria-label="Quantity" placeholder="e.g. 50 bags" /></td>
+      <td><input className="report-cell-input" type="number" min={0} step=".01" value={String(rowEdit.amount ?? '')} onChange={e => set('amount', e.target.value)} aria-label="Amount" /></td>
+      <td>{canDeposit ? rs(paid) : '—'}</td>
+      <td>{!canDeposit ? '—' : rs(Math.max(0, (cents(Number(rowEdit.amount) || 0) - cents(paid)) / 100))}</td>
+      <td><input className="report-cell-input" type="date" value={rowEdit.date} onChange={e => set('date', e.target.value)} aria-label="Date" /></td>
+      <td className="purchase-actions"><div className="purchase-actions-row">
+       <button className="btn-submit purchase-small-btn" disabled={busy} onClick={() => void save(rowEdit, true, () => setRowEdit(null))}>{busy ? 'Saving…' : 'Save'}</button>
+       <button className="btn-secondary" disabled={busy} onClick={() => setRowEdit(null)}>Cancel</button>
+      </div></td>
+     </tr>
+    }
     return <tr key={`${r.id}-${local ? 'device' : 'database'}`} className={settled ? 'purchase-settled' : undefined}>
      <td>{r.party}{r.area && <small className="purchase-area">{r.area}</small>}{local && <small> · This device</small>}</td><td>{r.item}</td><td>{r.quantity || '—'}</td>
      <td>{rs(Number(r.amount))}</td>
@@ -258,10 +298,11 @@ It stays saved in the database and in Activity history.`)) return
     </tr>
    })}
   </tbody></table>{!rows.length && <p className="empty-state">No purchases found.</p>}</div>
+  <datalist id="purchase-supplier-options">{(allSuppliers || []).map(n => <option key={n} value={n} />)}</datalist>
   {modalRow && (() => {
    const r = modalRow, paid = paidFor(r.id), remaining = remainingFor(r)
    const list = deposits.filter(d => d.purchase_id === r.id)
-   const close = () => { if (!busy) setModal(null) }
+   const close = () => { if (!busy) { setModal(null); setDepEdit(null) } }
    return createPortal(<div className="portal-embed purchase-portal"><div className="purchase-modal-backdrop" role="presentation" onClick={close}>
     <div className="purchase-modal" role="dialog" aria-modal="true" aria-labelledby="purchase-modal-title" onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape') close() }}>
      <div className="purchase-modal-head"><h3 id="purchase-modal-title">{modal!.kind === 'deposit' ? 'Add deposit' : 'Deposit details'} — {r.party}</h3><button type="button" className="btn-secondary" onClick={close} aria-label="Close">✕</button></div>
@@ -275,7 +316,12 @@ It stays saved in the database and in Activity history.`)) return
      : list.length ? <table className="report-table"><thead><tr><th>#</th><th>Date</th><th>Deposit</th><th>Method</th><th>Remaining after</th><th aria-label="Remove" /></tr></thead><tbody>
       {list.reduce<{ el: ReactNode[]; left: number }>((acc, d, i) => {
        const left = acc.left - cents(d.amount)
-       acc.el.push(<tr key={d.id}><td>{i + 1}</td><td>{ddmmyyyy(d.date)}</td><td>{rs(d.amount)}</td><td>{d.method || 'Cash'}</td><td>{rs(Math.max(0, left) / 100)}</td><td><button className="ledger-delete-btn" disabled={busy} onClick={() => void removeDeposit(d)}>Remove</button></td></tr>)
+       if (depEdit?.id === d.id) { acc.el.push(<tr key={d.id} className="purchase-edit-row"><td>{i + 1}</td>
+        <td><input className="report-cell-input" type="date" value={depEdit.date} onChange={e => setDepEdit({ ...depEdit, date: e.target.value })} aria-label="Date" /></td>
+        <td><input className="report-cell-input" type="number" min={0} step=".01" value={depEdit.amount} onChange={e => setDepEdit({ ...depEdit, amount: e.target.value })} aria-label="Deposit" /></td>
+        <td colSpan={2}><div className="deposit-methods" role="radiogroup" aria-label="Payment method">{METHODS.map(m => <button key={m} type="button" role="radio" aria-checked={depEdit.method === m} className={`deposit-method${depEdit.method === m ? ' is-active' : ''}`} onClick={() => setDepEdit({ ...depEdit, method: m })}>{m}</button>)}</div></td>
+        <td className="purchase-actions-row"><button className="btn-submit purchase-small-btn" disabled={busy} onClick={() => void saveDepositEdit(r, d)}>{busy ? 'Saving…' : 'Save'}</button><button className="btn-secondary" disabled={busy} onClick={() => setDepEdit(null)}>Cancel</button></td></tr>); return { el: acc.el, left } }
+       acc.el.push(<tr key={d.id}><td>{i + 1}</td><td>{ddmmyyyy(d.date)}</td><td>{rs(d.amount)}</td><td>{d.method || 'Cash'}</td><td>{rs(Math.max(0, left) / 100)}</td><td className="purchase-actions-row"><button className="ledger-edit-btn" disabled={busy} onClick={() => setDepEdit({ id: d.id, amount: String(d.amount), date: d.date, method: (METHODS as readonly string[]).includes(d.method || '') ? d.method as Method : 'Cash' })}>Edit</button><button className="ledger-delete-btn" disabled={busy} onClick={() => void removeDeposit(d)}>Remove</button></td></tr>)
        return { el: acc.el, left }
       }, { el: [], left: cents(Number(r.amount)) }).el}
      </tbody></table> : <p className="empty-state">No deposits yet.</p>}

@@ -2891,5 +2891,9 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .acct-edit-row td { background: #f3fbf6; }
 .acct-edit-row .report-cell-input { min-width: 80px; width: 100%; }
 .acct-edit-row .deposit-methods { flex-wrap: wrap; }
+.purchase-edit-row td { background: #f3fbf6; }
+.purchase-edit-row .report-cell-input { min-width: 90px; width: 100%; }
+.purchase-edit-row .deposit-methods { flex-wrap: wrap; }
+.purchase-actions-row > .ledger-edit-btn { margin-right: 4px; }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }
