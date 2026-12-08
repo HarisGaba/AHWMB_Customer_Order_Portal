@@ -58,6 +58,9 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
   const [line, setLine] = useState(blankLine)
   const [dep, setDep] = useState<{ date: string; amount: string; method: typeof METHODS[number] }>({ date: today(), amount: '', method: 'Cash' })
   const [confirmClear, setConfirmClear] = useState(false)
+  // Row being edited in place (bill line or deposit), with its typed values.
+  const [editLine, setEditLine] = useState<({ id: string } & ReturnType<typeof blankLine>) | null>(null)
+  const [editDep, setEditDep] = useState<{ id: string; date: string; amount: string; method: typeof METHODS[number] } | null>(null)
 
   const load = useCallback(async () => {
     if (!supabase) { setState('error'); setMessage('Database unavailable.'); return }
@@ -110,6 +113,28 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
     const num = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
     if (await run(() => supabase!.from('purchase_lines').insert({ account_id: open.id, date: line.date, item: line.item.trim(), quantity: num(line.quantity), rate: num(line.rate), bags: num(line.bags), amount }), `✓ ${line.item.trim()} added to ${open.name}.`)) setLine(blankLine())
   }
+  const startEditLine = (l: Line) => { setEditDep(null); setMessage(''); setEditLine({ id: l.id, date: l.date, item: l.item, quantity: l.quantity == null ? '' : String(l.quantity), rate: l.rate == null ? '' : String(l.rate), bags: l.bags == null ? '' : String(l.bags), amount: String(l.amount) }) }
+  // Amount = quantity × rate when both are filled (still editable), same as adding a line.
+  const setEditLineField = (k: keyof ReturnType<typeof blankLine>, v: string) => setEditLine(cur => {
+    if (!cur) return cur
+    const next = { ...cur, [k]: v }
+    if ((k === 'quantity' || k === 'rate') && Number(next.quantity) > 0 && Number(next.rate) >= 0 && next.rate.trim() !== '') next.amount = String(multiplyCurrency(Number(next.quantity), Number(next.rate)))
+    return next
+  })
+  const saveEditLine = async () => {
+    if (!editLine) return
+    const amount = Number(editLine.amount)
+    if (!editLine.date || !editLine.item.trim() || !Number.isFinite(amount) || amount < 0 || editLine.amount.trim() === '') return setMessage('Enter date, item and amount (or quantity and rate).')
+    const num = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+    if (await run(() => supabase!.from('purchase_lines').update({ date: editLine.date, item: editLine.item.trim(), quantity: num(editLine.quantity), rate: num(editLine.rate), bags: num(editLine.bags), amount }).eq('id', editLine.id), `✓ ${editLine.item.trim()} updated.`)) setEditLine(null)
+  }
+  const startEditDep = (d: Deposit) => { setEditLine(null); setMessage(''); setEditDep({ id: d.id, date: d.date, amount: String(d.amount), method: (METHODS as readonly string[]).includes(d.method) ? d.method as typeof METHODS[number] : 'Cash' }) }
+  const saveEditDep = async () => {
+    if (!editDep) return
+    const amount = Number(editDep.amount)
+    if (!editDep.date || !Number.isFinite(amount) || amount <= 0) return setMessage('Enter a deposit amount above 0 and its date.')
+    if (await run(() => supabase!.from('purchase_account_deposits').update({ date: editDep.date, amount, method: editDep.method }).eq('id', editDep.id), `✓ Deposit updated to ${rs(amount)} (${editDep.method}).`)) setEditDep(null)
+  }
   const removeLine = (l: Line) => {
     if (!window.confirm(`Remove "${l.item}" (${rs(l.amount)}, ${ddmmyyyy(l.date)}) from this sheet? It stays saved in the database history.`)) return
     void run(() => supabase!.from('purchase_lines').update({ archived_at: new Date().toISOString() }).eq('id', l.id), 'Line removed.')
@@ -157,7 +182,7 @@ It will be removed from Accounts. Its bills and deposits stay saved in the datab
     const myDeps = deposits.filter(d => d.account_id === open.id).sort((a, b) => a.date.localeCompare(b.date))
     return <>{backBar}<section className="panel report-panel">
       <div className="report-heading">
-        <div><button type="button" className="btn-secondary" onClick={() => { setOpenId(null); setMessage('') }}>← All accounts</button><h2 className="admin-heading" style={{ marginTop: 10 }}>{open.name}</h2>{open.area && <p className="panel-sub">{open.area}</p>}</div>
+        <div><button type="button" className="btn-secondary" onClick={() => { setOpenId(null); setMessage(''); setEditLine(null); setEditDep(null) }}>← All accounts</button><h2 className="admin-heading" style={{ marginTop: 10 }}>{open.name}</h2>{open.area && <p className="panel-sub">{open.area}</p>}</div>
         <div className="acct-summary"><span>Total Bill <strong>{rs(t.bill)}</strong></span><span>Deposited <strong>{rs(t.paid)}</strong></span><span>Remaining <strong className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(remaining)}</strong></span></div>
       </div>
       {message && <p className="form-message" role="status">{message}</p>}
@@ -173,7 +198,15 @@ It will be removed from Accounts. Its bills and deposits stay saved in the datab
         <button type="submit" className="btn-submit" disabled={busy}>{busy ? 'Saving…' : 'Add line'}</button>
       </form>
       <div className="report-table-wrap"><table className="report-table"><thead><tr><th>#</th><th>Date</th><th>Item Name</th><th>Quantity</th><th>Rate</th><th>Bags</th><th>Amount</th><th aria-label="Remove" /></tr></thead><tbody>
-        {myLines.map((l, i) => <tr key={l.id}><td>{i + 1}</td><td>{ddmmyyyy(l.date)}</td><td>{l.item}{l.note && <small className="purchase-area">{l.note}</small>}</td><td>{l.quantity ?? '—'}</td><td>{l.rate == null ? '—' : rs(l.rate)}</td><td>{l.bags ?? '—'}</td><td><strong>{rs(l.amount)}</strong></td><td><button type="button" className="ledger-delete-btn" disabled={busy} onClick={() => removeLine(l)}>Remove</button></td></tr>)}
+        {myLines.map((l, i) => editLine?.id === l.id ? <tr key={l.id} className="acct-edit-row"><td>{i + 1}</td>
+          <td><input className="report-cell-input" type="date" value={editLine.date} onChange={e => setEditLineField('date', e.target.value)} aria-label="Date" /></td>
+          <td><input className="report-cell-input" value={editLine.item} onChange={e => setEditLineField('item', e.target.value)} aria-label="Item name" /></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.quantity} onChange={e => setEditLineField('quantity', e.target.value)} aria-label="Quantity" /></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.rate} onChange={e => setEditLineField('rate', e.target.value)} aria-label="Rate" /></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.bags} onChange={e => setEditLineField('bags', e.target.value)} aria-label="Bags" /></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.amount} onChange={e => setEditLineField('amount', e.target.value)} aria-label="Amount" /></td>
+          <td className="acct-row-actions"><button type="button" className="btn-submit" disabled={busy} onClick={() => void saveEditLine()}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditLine(null)}>Cancel</button></td></tr>
+          : <tr key={l.id}><td>{i + 1}</td><td>{ddmmyyyy(l.date)}</td><td>{l.item}{l.note && <small className="purchase-area">{l.note}</small>}</td><td>{l.quantity ?? '—'}</td><td>{l.rate == null ? '—' : rs(l.rate)}</td><td>{l.bags ?? '—'}</td><td><strong>{rs(l.amount)}</strong></td><td className="acct-row-actions"><button type="button" className="ledger-edit-btn" disabled={busy} onClick={() => startEditLine(l)}>Edit</button><button type="button" className="ledger-delete-btn" disabled={busy} onClick={() => removeLine(l)}>Remove</button></td></tr>)}
       </tbody><tfoot><tr><td colSpan={6}><strong>Total Amount</strong></td><td colSpan={2}><strong>{rs(t.bill)}</strong></td></tr></tfoot></table>{!myLines.length && <p className="empty-state">No bill lines in this cycle yet.</p>}</div>
 
       <h3 className="panel-title" style={{ marginTop: 20 }}>Deposits</h3>
@@ -184,7 +217,12 @@ It will be removed from Accounts. Its bills and deposits stay saved in the datab
         <button type="submit" className="btn-submit" disabled={busy}>{busy ? 'Saving…' : 'Add deposit'}</button>
       </form>
       <div className="report-table-wrap"><table className="report-table"><thead><tr><th>#</th><th>Date</th><th>Amount</th><th>Method</th><th aria-label="Remove" /></tr></thead><tbody>
-        {myDeps.map((d, i) => <tr key={d.id}><td>{i + 1}</td><td>{ddmmyyyy(d.date)}</td><td>{rs(d.amount)}</td><td>{d.method}</td><td><button type="button" className="ledger-delete-btn" disabled={busy} onClick={() => removeDeposit(d)}>Remove</button></td></tr>)}
+        {myDeps.map((d, i) => editDep?.id === d.id ? <tr key={d.id} className="acct-edit-row"><td>{i + 1}</td>
+          <td><input className="report-cell-input" type="date" value={editDep.date} onChange={e => setEditDep({ ...editDep, date: e.target.value })} aria-label="Date" /></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editDep.amount} onChange={e => setEditDep({ ...editDep, amount: e.target.value })} aria-label="Amount" /></td>
+          <td><div className="deposit-methods" role="radiogroup" aria-label="Payment method">{METHODS.map(m => <button key={m} type="button" role="radio" aria-checked={editDep.method === m} className={`deposit-method${editDep.method === m ? ' is-active' : ''}`} onClick={() => setEditDep({ ...editDep, method: m })}>{m}</button>)}</div></td>
+          <td className="acct-row-actions"><button type="button" className="btn-submit" disabled={busy} onClick={() => void saveEditDep()}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditDep(null)}>Cancel</button></td></tr>
+          : <tr key={d.id}><td>{i + 1}</td><td>{ddmmyyyy(d.date)}</td><td>{rs(d.amount)}</td><td>{d.method}</td><td className="acct-row-actions"><button type="button" className="ledger-edit-btn" disabled={busy} onClick={() => startEditDep(d)}>Edit</button><button type="button" className="ledger-delete-btn" disabled={busy} onClick={() => removeDeposit(d)}>Remove</button></td></tr>)}
       </tbody><tfoot><tr><td colSpan={2}><strong>Total Deposited</strong></td><td colSpan={3}><strong>{rs(t.paid)}</strong></td></tr></tfoot></table>{!myDeps.length && <p className="empty-state">No deposits in this cycle yet.</p>}</div>
 
       <div className="acct-totals"><span>Total Amount <strong>{rs(t.bill)}</strong></span><span>Total Deposited <strong>{rs(t.paid)}</strong></span><span>Remaining Balance <strong className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(remaining)}</strong></span>
