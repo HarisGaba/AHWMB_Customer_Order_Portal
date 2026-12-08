@@ -3266,3 +3266,10 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .save-details-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .save-details-row button { width: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; }
 .save-details-row small { color: #15803d; font-weight: 700; }
+
+/* Purchase Report > Accounts: Delete button on each card */
+.acct-card-wrap { display: flex; flex-direction: column; gap: 6px; }
+.acct-card-wrap .acct-card { flex: 1; }
+.acct-delete { align-self: flex-end; border: 1px solid #f1b5b5; background: #fff5f5; color: #b42318; font: inherit; font-size: 13px; font-weight: 700; border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+.acct-delete:hover { background: #fee4e2; }
+.acct-delete:disabled { opacity: .5; cursor: default; }

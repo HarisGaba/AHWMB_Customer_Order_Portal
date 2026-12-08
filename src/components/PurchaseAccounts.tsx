@@ -129,9 +129,16 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
     try {
       const [{ buildLedgerPdf }, { printPdfBlob }] = await Promise.all([import('../lib/ledgerPdf'), import('../lib/print')])
       const blob = await buildLedgerPdf({ account: acc.name, area: acc.area, lines: ls, deposits: ds, totalBill: t.bill, totalDeposited: t.paid })
-      await printPdfBlob(blob, `${acc.name.replace(/[^w -]+/g, '').replace(/s+/g, '_')}_Ledger.pdf`)
+      await printPdfBlob(blob, `${acc.name.replace(/[^\w -]+/g, '').replace(/\s+/g, '_')}_Ledger.pdf`)
     } catch (e) { setMessage(`Ledger could not print: ${friendlyError(e)}`) }
     finally { setBusy(false) }
+  }
+  // Delete = hide the account from Accounts. Its bill lines and deposits stay saved in the database.
+  const deleteAccount = (a: Account) => {
+    if (!window.confirm(`Delete the account "${a.name}"?
+
+It will be removed from Accounts. Its bills and deposits stay saved in the database history. Other accounts are not affected.`)) return
+    void run(() => supabase!.from('purchase_accounts').update({ archived_at: new Date().toISOString() }).eq('id', a.id), `✓ Account ${a.name} deleted.`)
   }
   const clearBills = async () => {
     if (!open) return
@@ -212,11 +219,14 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
       {shown.map(a => {
         const t = totals.get(a.id) ?? { bill: 0, paid: 0 }
         const remaining = Math.round((t.bill - t.paid) * 100) / 100
-        return <button type="button" key={a.id} className="acct-card" onClick={() => { setOpenId(a.id); setMessage(''); setLine(blankLine()) }}>
-          <strong className="acct-name">{a.name}</strong>{a.area && <small>{a.area}</small>}
-          <span className="acct-row"><span>Total Bill</span><b>{rs(t.bill)}</b></span>
-          <span className="acct-row"><span>Remaining</span><b className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(remaining)}</b></span>
-        </button>
+        return <div key={a.id} className="acct-card-wrap">
+          <button type="button" className="acct-card" onClick={() => { setOpenId(a.id); setMessage(''); setLine(blankLine()) }}>
+            <strong className="acct-name">{a.name}</strong>{a.area && <small>{a.area}</small>}
+            <span className="acct-row"><span>Total Bill</span><b>{rs(t.bill)}</b></span>
+            <span className="acct-row"><span>Remaining</span><b className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(remaining)}</b></span>
+          </button>
+          <button type="button" className="acct-delete" disabled={busy} aria-label={`Delete account ${a.name}`} title="Delete account" onClick={e => { e.stopPropagation(); deleteAccount(a) }}>🗑 Delete</button>
+        </div>
       })}
     </div>
     {state === 'ready' && !shown.length && <p className="empty-state">{accounts.length ? 'No account matches.' : 'No accounts yet — add your first account above.'}</p>}
