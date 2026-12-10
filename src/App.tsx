@@ -1253,7 +1253,7 @@ function SuccessModal({ reference, language, onClose, details = [] }: {
         {/* Free wa.me link: opens WhatsApp to the shop with the full order already typed; press Send. */}
         <a className="btn-submit" target="_blank" rel="noopener noreferrer"
           href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(['Assalam o Alaikum AHWMB,', '', `New order submitted: ${reference}`, ...details].join(String.fromCharCode(10)))}`}>
-          {language === 'ur' ? 'واٹس ایپ پر آرڈر بھیجیں' : 'Send order on WhatsApp'}
+          {language === 'ur' ? 'واٹس ایپ پر رابطہ کریں' : 'Contact on WhatsApp'}
         </a>
         <div className="modal-actions">
           <button className="btn-modal-close" style={{ width: '100%', minHeight: 56 }} type="button" onClick={onClose}>OK</button>
