@@ -3286,3 +3286,8 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .purchase-edit-row .report-cell-input { min-width: 90px; width: 100%; }
 .purchase-edit-row .deposit-methods { flex-wrap: wrap; }
 .purchase-actions-row > .ledger-edit-btn { margin-right: 4px; }
+
+/* iPhone install: steps open under the banner when Install is tapped */
+.ios-install-banner .ios-install-steps { flex-basis:100%; margin:6px 0 2px; padding:10px 12px 10px 32px; background:rgba(255,255,255,.08); border-radius:12px; gap:6px; font-size:15px; }
+.rtl-mode .ios-install-banner .ios-install-steps { padding:10px 32px 10px 12px; }
+.ios-install-steps .ios-share-icon { width:17px; height:17px; vertical-align:-3px; }

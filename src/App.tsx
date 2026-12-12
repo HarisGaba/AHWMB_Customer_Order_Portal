@@ -1186,12 +1186,14 @@ async function notifyNewOrder(order: {
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 function PortalHeader({
-  language, setLanguage, onAdmin, isAuthenticated, adminEmail, showConnection = true, customerAccount = false,
+  language, setLanguage, onAdmin, isAuthenticated, adminEmail, showConnection = true, customerAccount = false, hideLogin = false,
 }: {
   language: Language; setLanguage: (v: Language) => void
   onAdmin: () => void; isAuthenticated: boolean; adminEmail?: string; showConnection?: boolean
   /** Show the customer Sign up / Sign in (or profile icon) button. */
   customerAccount?: boolean
+  /** Customer page: no staff Login button (staff use /admin). */
+  hideLogin?: boolean
 }) {
   const t = copy[language]
 
@@ -1211,7 +1213,7 @@ function PortalHeader({
       <div className="header-actions">
         <div className="easy-badge">{t.easy}</div>
         {customerAccount && <CustomerAccount ur={language === 'ur'} />}
-        {customerAccount ? null : isAuthenticated ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button> : <button type="button" className="btn-header-icon" onClick={onAdmin}>
+        {customerAccount || hideLogin ? null : isAuthenticated ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button> : <button type="button" className="btn-header-icon" onClick={onAdmin}>
           <LogIn size={16} />
           <span>{t.login}</span>
         </button>}
@@ -1506,7 +1508,7 @@ function CustomerPage({
 
   return (
     <main className={`app-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}>
-      <PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
+      <PortalHeader hideLogin language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
       <ToastContainer toasts={toasts} dismiss={dismiss} />
 
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}

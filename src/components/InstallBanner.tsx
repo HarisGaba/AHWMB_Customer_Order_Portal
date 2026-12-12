@@ -28,6 +28,7 @@ export function InstallBanner({ language }: { language: string }) {
   const [dismissed, setDismissed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [installed, setInstalled] = useState(false)
+  const [iosHelp, setIosHelp] = useState(false)
   const [ios] = useState(() => isIos() && !isInstalled() && !iosDismissedRecently())
   const ur = language === 'ur'
   useEffect(() => {
@@ -64,10 +65,17 @@ export function InstallBanner({ language }: { language: string }) {
     return <div className="install-banner ios-install-banner" role="status">
       <span aria-hidden="true">📱</span>
       <div className="install-banner-text">
-        <strong>{ur ? 'AHWMB ایپ iPhone پر انسٹال کریں' : 'Install AHWMB on your iPhone'}</strong>
-        <span>{ur ? 'شیئر' : 'Tap'} <ShareIcon /> {ur ? 'دبا کر "Add to Home Screen" چنیں' : 'then "Add to Home Screen"'}</span>
+        <strong>{ur ? 'AHWMB ایپ iPhone پر انسٹال کریں' : 'Install AHWMB App'}</strong>
+        <span>{ur ? 'ہوم اسکرین سے ایک ٹچ میں کھولیں' : 'Open it from your home screen in one tap'}</span>
       </div>
+      <button type="button" className="btn-install" onClick={() => setIosHelp(v => !v)} aria-expanded={iosHelp}>{ur ? 'انسٹال کریں' : 'Install'}</button>
       <button type="button" className="install-banner-dismiss" onClick={dismissIos} aria-label={ur ? 'بند کریں' : 'Dismiss'}>✕</button>
+      {/* Apple allows no install button for websites: show the exact Safari taps instead. */}
+      {iosHelp && <ol className="ios-install-steps">
+        <li>{ur ? 'نیچے Safari بار میں' : 'In Safari\'s bottom bar tap'} <b>⋯</b> {ur ? 'یا' : 'or'} <b>☰</b> {ur ? '(یا' : '(or'} <ShareIcon />{ur ? ') دبائیں' : ')'}</li>
+        <li>{ur ? 'پھر' : 'Tap'} <b>{ur ? 'Share' : 'Share'}</b> <ShareIcon /></li>
+        <li>{ur ? 'نیچے اسکرول کر کے' : 'Scroll down, tap'} <b>Add to Home Screen</b> {ur ? 'اور پھر' : 'then'} <b>Add</b></li>
+      </ol>}
     </div>
   }
 
