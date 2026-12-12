@@ -5,3 +5,4 @@ overrides:
   cross-spawn: ^7.1.1
   minimatch: ^11.0.8
   dompurify: ^3.4.17
+  undici: ^7.30.5
