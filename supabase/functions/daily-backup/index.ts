@@ -24,11 +24,25 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
 const FROM_EMAIL = Deno.env.get('NOTIFY_FROM_EMAIL') || ''
 const TO_EMAIL = 'ahwmb1965@gmail.com'
 
-// Business data only (push_subscriptions are device keys and are recreated automatically).
-const TABLES = [
-  'orders', 'order_items', 'customers', 'customer_ledger', 'products', 'daily_expenses',
-  'stock_items', 'stock_transfers', 'items', 'sales', 'purchases', 'activity_log',
+// Every table in the database is backed up. These are always included; any other table found in
+// the database (new modules added later) is included automatically too.
+const KNOWN_TABLES = [
+  'orders', 'order_items', 'customers', 'customer_ledger', 'customer_profiles', 'products', 'items',
+  'daily_expenses', 'stock_items', 'stock_transfers', 'sales',
+  'purchases', 'purchase_deposits', 'purchase_accounts', 'purchase_lines', 'purchase_account_deposits',
+  'app_users', 'activity_log', 'auth_logs', 'push_subscriptions',
 ]
+const PAGE = 1000
+
+/** All tables the database API exposes (read with the service key, so nothing is hidden). */
+async function discoverTables(): Promise<string[]> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, Accept: 'application/openapi+json' } })
+    if (!res.ok) return []
+    const spec = await res.json() as { paths?: Record<string, unknown> }
+    return Object.keys(spec.paths || {}).map(p => p.replace(/^\//, '')).filter(p => /^[a-z0-9_]+$/i.test(p))
+  } catch { return [] }
+}
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const json = (body: unknown, status = 200) =>
@@ -51,20 +65,40 @@ async function isAdmin(authHeader: string | null) {
 
 async function buildBackup() {
   const db = createClient(SUPABASE_URL, SERVICE_KEY)
+  const names = [...new Set([...KNOWN_TABLES, ...(await discoverTables())])].sort()
   const tables: Record<string, unknown[]> = {}
   const counts: Record<string, number> = {}
-  for (const table of TABLES) {
-    const rows: unknown[] = []
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from(table).select('*').order('id').range(from, from + 999)
-      if (error) throw new Error(`${table}: ${error.message}`)
-      rows.push(...(data || []))
-      if (!data || data.length < 1000) break
+  const problems: Record<string, string> = {}
+  for (const table of names) {
+    try {
+      // Total row count first, so the backup can prove it is complete.
+      const head = await db.from(table).select('*', { count: 'exact', head: true })
+      if (head.error) {
+        if (!KNOWN_TABLES.includes(table) || /does not exist|schema cache/i.test(head.error.message)) continue // a view/function or a table not created yet
+        throw new Error(head.error.message)
+      }
+      const total = head.count ?? 0
+      // Stable order for paging: by id when the table has one, otherwise by every column.
+      let ordered = true
+      const rows: unknown[] = []
+      for (let from = 0; from < Math.max(total, 1); from += PAGE) {
+        let q = db.from(table).select('*').range(from, from + PAGE - 1)
+        if (ordered) q = q.order('id')
+        let { data, error } = await q
+        if (error && ordered && /id/i.test(error.message)) { ordered = false; ({ data, error } = await db.from(table).select('*').range(from, from + PAGE - 1)) }
+        if (error) throw new Error(error.message)
+        rows.push(...(data || []))
+        if (!data || data.length < PAGE) break
+      }
+      tables[table] = rows
+      counts[table] = rows.length
+      if (rows.length !== total) problems[table] = `read ${rows.length} of ${total} rows (rows changed during the backup?)`
+    } catch (e) {
+      problems[table] = e instanceof Error ? e.message : String(e)
     }
-    tables[table] = rows
-    counts[table] = rows.length
   }
-  return { app: 'AHWMB', created_at: new Date().toISOString(), counts, tables }
+  const totalRows = Object.values(counts).reduce((n, c) => n + c, 0)
+  return { app: 'AHWMB', created_at: new Date().toISOString(), table_count: Object.keys(tables).length, total_rows: totalRows, counts, problems, tables }
 }
 
 const karachiDate = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }) // yyyy-mm-dd
@@ -92,17 +126,19 @@ serve(async (req) => {
     if (!RESEND_API_KEY || !FROM_EMAIL) return json({ error: 'Email service is not configured' }, 503)
     const date = karachiDate()
     const summary = Object.entries(backup.counts).map(([t, n]) => `<tr><td style="padding:4px 12px 4px 0">${t}</td><td style="text-align:right">${n}</td></tr>`).join('')
+      + `<tr><td style="padding:8px 12px 4px 0;border-top:1px solid #d1d5db"><b>${backup.table_count} tables, total rows</b></td><td style="text-align:right;border-top:1px solid #d1d5db"><b>${backup.total_rows}</b></td></tr>`
+    const issues = Object.entries(backup.problems).map(([t, m]) => `<li>${t}: ${m.replace(/[<>&]/g, '')}</li>`).join('')
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `backup/${date}` },
       body: JSON.stringify({
         from: `AHWMB Backup <${FROM_EMAIL}>`,
         to: [TO_EMAIL],
-        subject: `🗄️ AHWMB daily backup — ${date}`,
+        subject: `AHWMB daily backup - ${date} (${backup.table_count} tables, ${backup.total_rows} rows)${Object.keys(backup.problems).length ? ' - CHECK' : ''}`,
         html: `<div style="font-family:Arial,sans-serif;color:#073d25">
           <h2 style="margin:0 0 8px">AHWMB daily backup</h2>
           <p style="margin:0 0 12px;color:#374151">The attached file is a full copy of the order portal and POS data for ${date}. Keep these emails — they are your backup.</p>
-          <table style="font-size:14px;color:#374151">${summary}</table></div>`,
+          <table style="font-size:14px;color:#374151">${summary}</table>${issues ? `<p style="color:#b42318;margin:12px 0 4px"><b>Tables that could not be read completely:</b></p><ul style="color:#b42318">${issues}</ul>` : '<p style="color:#15803d;margin:12px 0 0">Every table was read completely.</p>'}</div>`,
         attachments: [{ filename: `ahwmb-backup-${date}.json`, content: toBase64(JSON.stringify(backup)) }],
       }),
     })
@@ -111,7 +147,7 @@ serve(async (req) => {
       console.error('[AHWMB] Backup email failed:', detail)
       return json({ error: 'Backup email failed', detail }, 502)
     }
-    return json({ success: true, counts: backup.counts })
+    return json({ success: true, table_count: backup.table_count, total_rows: backup.total_rows, counts: backup.counts, problems: backup.problems })
   } catch (err) {
     console.error('[AHWMB] Backup error:', err)
     return json({ error: String(err) }, 500)
