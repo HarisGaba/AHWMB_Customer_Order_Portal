@@ -55,6 +55,17 @@ export function InstallBanner({ language }: { language: string }) {
     finally { clearStored(); setPrompt(null); setBusy(false) }
   }
 
+  // iPhone: no website may install itself. Open the iPhone share menu straight away, where the
+  // customer taps "Add to Home Screen". If the menu can't open, show the steps instead.
+  const iosInstall = async () => {
+    if (iosHelp) { setIosHelp(false); return }
+    if (navigator.share) {
+      try { await navigator.share({ title: 'AHWMB', url: window.location.origin + '/' }); return }
+      catch (e) { if ((e as Error)?.name === 'AbortError') return } // customer closed the menu
+    }
+    setIosHelp(true)
+  }
+
   if (dismissed) return null
 
   if (ios && !prompt && !installed) {
@@ -66,9 +77,9 @@ export function InstallBanner({ language }: { language: string }) {
       <span aria-hidden="true">📱</span>
       <div className="install-banner-text">
         <strong>{ur ? 'AHWMB ایپ iPhone پر انسٹال کریں' : 'Install AHWMB App'}</strong>
-        <span>{ur ? 'ہوم اسکرین سے ایک ٹچ میں کھولیں' : 'Open it from your home screen in one tap'}</span>
+        <span>{ur ? 'انسٹال دبائیں، پھر "Add to Home Screen" چنیں' : 'Tap Install, then choose "Add to Home Screen"'}</span>
       </div>
-      <button type="button" className="btn-install" onClick={() => setIosHelp(v => !v)} aria-expanded={iosHelp}>{ur ? 'انسٹال کریں' : 'Install'}</button>
+      <button type="button" className="btn-install" onClick={() => void iosInstall()} aria-expanded={iosHelp}>{ur ? 'انسٹال کریں' : 'Install'}</button>
       <button type="button" className="install-banner-dismiss" onClick={dismissIos} aria-label={ur ? 'بند کریں' : 'Dismiss'}>✕</button>
       {/* Apple allows no install button for websites: show the exact Safari taps instead. */}
       {iosHelp && <ol className="ios-install-steps">
