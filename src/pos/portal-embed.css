@@ -41,6 +41,7 @@
 .item-picker-empty { padding:12px; color:#5b7266; }
 .item-picker-list { touch-action:pan-y; -webkit-overflow-scrolling:touch; }
 .item-picker-option { min-height:44px; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+@keyframes ios-arrow-bounce { 0%,100% { transform:translateY(0) } 50% { transform:translateY(10px) } }
 .portal-embed {
 & {
   
@@ -2898,5 +2899,13 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .ios-install-banner .ios-install-steps { flex-basis:100%; margin:6px 0 2px; padding:10px 12px 10px 32px; background:rgba(255,255,255,.08); border-radius:12px; gap:6px; font-size:15px; }
 .rtl-mode .ios-install-banner .ios-install-steps { padding:10px 32px 10px 12px; }
 .ios-install-steps .ios-share-icon { width:17px; height:17px; vertical-align:-3px; }
+.ios-install-overlay { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.55); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:0 16px calc(env(safe-area-inset-bottom, 0px) + 8px); }
+.ios-install-card { width:100%; max-width:420px; background:#fff; color:#073d25; border-radius:18px; padding:18px 16px; text-align:center; display:grid; gap:10px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+.ios-install-card strong { font-size:17px; }
+.ios-install-path { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; font-size:16px; }
+.ios-install-path b { background:#eef7f1; border:1px solid #b7e4c7; border-radius:10px; padding:6px 10px; display:inline-flex; align-items:center; gap:4px; }
+.ios-install-path .ios-share-icon { width:17px; height:17px; }
+.ios-install-card small { color:#5d806c; font-size:13px; }
+.ios-install-arrow { font-size:54px; line-height:1; color:#f4c430; margin:6px 0 0; animation:ios-arrow-bounce 1s ease-in-out infinite; text-shadow:0 2px 8px rgba(0,0,0,.4); }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }

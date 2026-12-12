@@ -55,16 +55,9 @@ export function InstallBanner({ language }: { language: string }) {
     finally { clearStored(); setPrompt(null); setBusy(false) }
   }
 
-  // iPhone: no website may install itself. Open the iPhone share menu straight away, where the
-  // customer taps "Add to Home Screen". If the menu can't open, show the steps instead.
-  const iosInstall = async () => {
-    if (iosHelp) { setIosHelp(false); return }
-    if (navigator.share) {
-      try { await navigator.share({ title: 'AHWMB', url: window.location.origin + '/' }); return }
-      catch (e) { if ((e as Error)?.name === 'AbortError') return } // customer closed the menu
-    }
-    setIosHelp(true)
-  }
+  // iPhone: Apple lets no website install itself or open "Add to Home Screen" (it is only in
+  // Safari's own Share menu). Install shows a big arrow pointing at Safari's bar instead.
+  const iosInstall = () => setIosHelp(v => !v)
 
   if (dismissed) return null
 
@@ -77,16 +70,18 @@ export function InstallBanner({ language }: { language: string }) {
       <span aria-hidden="true">📱</span>
       <div className="install-banner-text">
         <strong>{ur ? 'AHWMB ایپ iPhone پر انسٹال کریں' : 'Install AHWMB App'}</strong>
-        <span>{ur ? 'انسٹال دبائیں، پھر "Add to Home Screen" چنیں' : 'Tap Install, then choose "Add to Home Screen"'}</span>
+        <span>{ur ? 'ہوم اسکرین پر ایپ کی طرح رکھیں' : 'Add it to your home screen like an app'}</span>
       </div>
-      <button type="button" className="btn-install" onClick={() => void iosInstall()} aria-expanded={iosHelp}>{ur ? 'انسٹال کریں' : 'Install'}</button>
+      <button type="button" className="btn-install" onClick={iosInstall} aria-expanded={iosHelp}>{ur ? 'انسٹال کریں' : 'Install'}</button>
       <button type="button" className="install-banner-dismiss" onClick={dismissIos} aria-label={ur ? 'بند کریں' : 'Dismiss'}>✕</button>
-      {/* Apple allows no install button for websites: show the exact Safari taps instead. */}
-      {iosHelp && <ol className="ios-install-steps">
-        <li>{ur ? 'نیچے Safari بار میں' : 'In Safari\'s bottom bar tap'} <b>⋯</b> {ur ? 'یا' : 'or'} <b>☰</b> {ur ? '(یا' : '(or'} <ShareIcon />{ur ? ') دبائیں' : ')'}</li>
-        <li>{ur ? 'پھر' : 'Tap'} <b>{ur ? 'Share' : 'Share'}</b> <ShareIcon /></li>
-        <li>{ur ? 'نیچے اسکرول کر کے' : 'Scroll down, tap'} <b>Add to Home Screen</b> {ur ? 'اور پھر' : 'then'} <b>Add</b></li>
-      </ol>}
+      {iosHelp && <div className="ios-install-overlay" role="dialog" aria-modal="true" onClick={() => setIosHelp(false)} dir={ur ? 'rtl' : 'ltr'}>
+        <div className="ios-install-card">
+          <strong>{ur ? 'Safari کے نیچے والے بار میں' : 'In Safari\'s bar below, tap'}</strong>
+          <div className="ios-install-path"><b>⋯</b><span>→</span><b><ShareIcon /> Share</b><span>→</span><b>Add to Home Screen</b></div>
+          <small>{ur ? 'WhatsApp سے کھولا ہے؟ پہلے "Open in Safari" دبائیں۔' : 'Opened from WhatsApp? First tap "Open in Safari".'}</small>
+        </div>
+        <div className="ios-install-arrow" aria-hidden="true">⬇</div>
+      </div>}
     </div>
   }
 
