@@ -2352,13 +2352,23 @@ export function DailyReports({ language, onBack, showOrdersButton = true }: { la
       const d = new Date(); d.setDate(d.getDate() - 60)
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     })()
-    supabase
-      .from('daily_expenses')
-      .select('expense_date')
-      .gte('expense_date', twoMonthsAgo)
-      .then(({ data }) => {
-        if (data) setActiveDates(new Set(data.map((r: { expense_date: string }) => r.expense_date)))
-      })
+    // Page through: the database returns at most 1000 rows per request (60 days can be more).
+    void (async () => {
+      const dates = new Set<string>()
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase!
+          .from('daily_expenses')
+          .select('expense_date')
+          .gte('expense_date', twoMonthsAgo)
+          .order('expense_date')
+          .order('id')
+          .range(from, from + 999)
+        if (error || !data) break
+        data.forEach((r: { expense_date: string }) => dates.add(r.expense_date))
+        if (data.length < 1000) break
+      }
+      setActiveDates(dates)
+    })()
   }, [])
 
   // Load expenses for selected date
@@ -2397,8 +2407,9 @@ export function DailyReports({ language, onBack, showOrdersButton = true }: { la
     const target = rows.find(row => row.id === id)
     if (!target) return
 
-    // If this row was saved to the database, delete it permanently first
+    // If this row was saved to the database, delete it permanently first (ask first: it cannot be undone)
     if (target.saved && supabase) {
+      if (!window.confirm(`Delete the saved expense "${target.expense_title || 'Expense'}" (Rs. ${Number(target.amount) || 0})? This cannot be undone.`)) return
       const { error } = await supabase
         .from('daily_expenses')
         .delete()
