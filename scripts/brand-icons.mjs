@@ -19,11 +19,26 @@ let B = img.height - 1; while (G(midX - 200, B) < 34) B--
 const card = { x: L + 1, y: T + 1, w: R - L - 1, h: B - T - 1 }
 console.log('card', card)
 
-// 2) Loading screen: the whole card (corners are rounded by CSS).
-const sc = 1.5, splash = createCanvas(card.w * sc, card.h * sc), sg = splash.getContext('2d')
-sg.imageSmoothingQuality = 'high'; 
-sg.drawImage(img, card.x, card.y, card.w, card.h, 0, 0, splash.width, splash.height)
-writeFileSync('public/brand/daily-basket-splash.jpg', splash.toBuffer('image/jpeg', { quality: 0.9 })); console.log('wrote splash.jpg', splash.width + 'x' + splash.height)
+// 2) Loading screen: the whole logo with ALL its text, card background removed (transparent),
+//    so it sits directly on the loader page (painted in the same green) and the glow follows the gold.
+{
+  const sc = 1.25, w = Math.round(card.w * sc), h = Math.round(card.h * sc)
+  const c = createCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'
+  g.drawImage(img, card.x, card.y, card.w, card.h, 0, 0, w, h)
+  const im = g.getImageData(0, 0, w, h), d = im.data, BG = [4, 44, 12]
+  for (let i = 0; i < d.length; i += 4) {
+    const al = Math.max(0, Math.min(1, (d[i] - 14) / 80))
+    if (al <= 0) { d[i + 3] = 0; continue }
+    for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, Math.round((d[i + k] - BG[k] * (1 - al)) / al)))
+    d[i + 3] = Math.round(al * 255)
+  }
+  g.putImageData(im, 0, 0)
+  let x0 = w, y0 = h, x1 = 0, y1 = 0
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  const pad = 24, o = createCanvas(x1 - x0 + 1 + pad * 2, y1 - y0 + 1 + pad * 2)
+  o.getContext('2d').drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1)
+  png(o, 'public/brand/daily-basket-splash.png')
+}
 
 // 3) Gold logo only (arc, leaf, "Daily Basket", swoosh): background removed by brightness of red.
 const rx = card.x + Math.round(card.w * 0.22), ry = card.y + 8, rw = Math.round(card.w * 0.56), rh = Math.round(card.h * 0.64)
