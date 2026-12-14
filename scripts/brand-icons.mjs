@@ -40,15 +40,26 @@ console.log('card', card)
   png(o, 'public/brand/daily-basket-splash.png')
 }
 
-// 3) Gold logo only (arc, leaf, "Daily Basket", swoosh): background removed by brightness of red.
-const rx = card.x + Math.round(card.w * 0.22), ry = card.y + 8, rw = Math.round(card.w * 0.56), rh = Math.round(card.h * 0.64)
-const gold = createCanvas(rw, rh), gg = gold.getContext('2d'); gg.drawImage(img, rx, ry, rw, rh, 0, 0, rw, rh)
-const im = gg.getImageData(0, 0, rw, rh), d = im.data
-for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.round(255 * Math.max(0, Math.min(1, (d[i] - 30) / 70)))
+// 3) Gold logo only (arc, leaf, "Daily Basket", swoosh): card green removed, gold colours kept exact
+//    (un-blended from the card green, so it is as rich on any background as in the original artwork).
+const GS = 1.5, rx = card.x + Math.round(card.w * 0.22), ry = card.y + 8, sw = Math.round(card.w * 0.56), sh = Math.round(card.h * 0.64)
+const rw = Math.round(sw * GS), rh = Math.round(sh * GS)
+const gold = createCanvas(rw, rh), gg = gold.getContext('2d'); gg.imageSmoothingQuality = 'high'; gg.drawImage(img, rx, ry, sw, sh, 0, 0, rw, rh)
+const im = gg.getImageData(0, 0, rw, rh), d = im.data, CARD_BG = [4, 44, 12]
+for (let i = 0; i < d.length; i += 4) {
+  const al = Math.max(0, Math.min(1, (d[i] - 14) / 80))
+  if (al <= 0) { d[i + 3] = 0; continue }
+  for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, Math.round((d[i + k] - CARD_BG[k] * (1 - al)) / al)))
+  d[i + 3] = Math.round(al * 255)
+}
 gg.putImageData(im, 0, 0)
 let x0 = rw, y0 = rh, x1 = 0, y1 = 0
 for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) if (d[(y * rw + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
 const gw = x1 - x0 + 1, gh = y1 - y0 + 1
+{ // header / POS logo (same file name, so every place that shows it picks it up)
+  const e = createCanvas(gw + 12, gh + 12); e.getContext('2d').drawImage(gold, x0, y0, gw, gh, 6, 6, gw, gh)
+  png(e, 'public/brand/daily-basket-emblem-clear.png')
+}
 
 // 4) Square icons: gold logo centred on solid brand green, inside the maskable safe zone (80%).
 const GREEN = '#073d25'

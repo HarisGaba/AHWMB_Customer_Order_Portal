@@ -1900,7 +1900,7 @@ function CustomerPage({
         {draft.savedNotice && <p className="draft-saved-notice">✓ {isRtl ? 'مسودہ محفوظ ہے' : 'Draft auto-saved'}</p>}
 
         <footer className="page-footer">
-          <div><strong>Daily Basket</strong><span>{isRtl ? 'آپ کا روزانہ گروسری پارٹنر · آپ کے دروازے تک ڈیلیوری' : 'Your Everyday Grocery Partner · Deliver to your door step'}</span><small className="footer-managed">Managed by AHWMB</small></div>
+          <div><strong>Daily Basket</strong><span>{isRtl ? 'آپ کا روزانہ گروسری پارٹنر' : 'Your Everyday Grocery Partner'}</span><small className="footer-managed">Managed by Adam Haji Wali Muhammad and Brothers</small></div>
           <div><span>For any queries or questions, please contact us</span><strong className="footer-phone">+92 321 9229419</strong></div>
         </footer>
       </div>
