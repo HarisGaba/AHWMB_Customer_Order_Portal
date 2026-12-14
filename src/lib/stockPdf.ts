@@ -177,7 +177,6 @@ export async function buildStockReportPdf(location: string, rows: StockPdfRow[],
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(...MUTED)
     doc.text(`AHWMB  ·  Stock Report  ·  ${location}  ·  Generated ${dateText}, ${timeText}`, M, H - 6)
     doc.text(`Page ${p} of ${pages}`, W - M, H - 6, { align: 'right' })
-    if (p === pages) { doc.setFont('helvetica', 'bold'); doc.text('Managed by AHWMB', W / 2, H - 3, { align: 'center' }) }
   }
   return doc.output('blob')
 }

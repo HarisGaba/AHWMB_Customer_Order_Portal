@@ -81,7 +81,6 @@ export function receiptHtml(sale: Sale) {
   .payrow { display: flex; align-items: center; justify-content: space-between; margin-top: 2mm; font-weight: 700; }
   .pay { display: inline-block; background: #000; color: #fff; padding: 0.6mm 3mm; border-radius: 2mm; font-weight: 800; letter-spacing: 1px; font-size: 12px; }
   .thanks { font-size: 15px; font-weight: 800; margin-top: 1mm; }
-  .managed { margin-top: 1.5mm; font-size: 10.5px; font-weight: 700; letter-spacing: .4px; }
   .policy { font: 700 15px/2.1 "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif; margin-top: 1mm; text-align: center; }
 </style></head><body><div class="wrap">
   <div class="c">
@@ -111,7 +110,6 @@ export function receiptHtml(sale: Sale) {
   <div class="c">
     <div class="thanks">${esc(SHOP.receiptFooter)}</div>
     <div class="policy" dir="rtl" lang="ur">${esc(SHOP.receiptPolicy)}</div>
-    <div class="managed">Managed by AHWMB</div>
   </div>
 </div></body></html>`
 }

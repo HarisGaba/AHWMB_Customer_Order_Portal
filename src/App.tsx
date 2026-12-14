@@ -645,7 +645,6 @@ function InvoiceDocument({ order, items, financials }: InvoicePayload) {
       </tr></tbody></table>
       <footer className="invoice-footer">
         <em className="inv-ftr-ty">Thank You</em>
-        <span className="inv-managed">Managed by AHWMB</span>
         {/* <span className="inv-ftr-sub">For Doing Business With Us</span> */}
       </footer>
     </article>
@@ -680,7 +679,6 @@ const invoicePrintCss = `
   /* Footer — plain cursive joining text only */
   .invoice-footer { text-align: center; margin-top: 7mm; }
   .inv-ftr-ty  { display: block; font-family: "Brush Script MT", cursive; font-size: 28px; font-weight: 400; font-style: italic; color: #000; line-height: 1.1; }
-  .inv-managed { display: block; margin-top: 3mm; font-family: Arial, sans-serif; font-size: 9px; font-weight: 700; font-style: normal; color: #000; letter-spacing: .03em; }
   .inv-ftr-sub { display: block; font-family: "Brush Script MT", cursive; font-size: 17px; font-weight: 400; font-style: italic; color: #000; margin-top: 2mm; }
   @media print { .invoice-document { border-width: 3px; } }
 `
@@ -789,7 +787,6 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     /* ── Footer — plain cursive joining text, no extra decoration ── */
     .ftr { text-align:center; margin-top:8mm; }
     .ftr-ty  { font-family:"Brush Script MT","URW Chancery L","Comic Sans MS",cursive; font-size:30px; font-weight:400; font-style:italic; color:#000; display:block; line-height:1.1; }
-    .ftr-managed { display:block; margin-top:3mm; font-family:Arial,sans-serif; font-size:10px; font-weight:700; color:#000; letter-spacing:.03em; }
     .ftr-sub { font-family:"Brush Script MT","URW Chancery L","Comic Sans MS",cursive; font-size:18px; font-weight:400; font-style:italic; color:#000; display:block; margin-top:2mm; line-height:1.2; }
   </style>
   </head><body>
@@ -859,7 +856,6 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
       <div class="ftr">
         <span class="ftr-ty">Thank You</span>
         <span class="ftr-sub">For Doing Business With Us</span>
-        <span class="ftr-managed">Managed by AHWMB</span>
       </div>
     </div>
   </div>
@@ -1111,8 +1107,8 @@ async function drawInvoice(
   // ── Financials (5-col) ────────────────────────────────────────────────
   const FCW = TW / 5   // 34.8 mm per column
   const FH  = 7, FRH = 7.5
-  // Totals block = 3 + 7 + 7.5 + 2 + 8 + ~15 (Thank You + Managed by AHWMB) mm; move it to a new page only if it truly does not fit.
-  if (curY + 3 + FH + FRH + 2 + 8 + 15 > PH - M - 2) { doc.addPage(); drawFrame(); curY = M+9 }
+  // Totals block = 3 + 7 + 7.5 + 2 + 8 + ~11 (Thank You) mm; move it to a new page only if it truly does not fit.
+  if (curY + 3 + FH + FRH + 2 + 8 + 11 > PH - M - 2) { doc.addPage(); drawFrame(); curY = M+9 }
   const fY = curY + 3
 
   doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
@@ -1151,8 +1147,6 @@ async function drawInvoice(
   // ── Footer ────────────────────────────────────────────────────────────
   doc.setFontSize(13); doc.setFont('times','bolditalic'); doc.setTextColor(0)
   doc.text('Thank You', PW/2, rY+rH+8, {align:'center'})
-  doc.setFont('helvetica','bold'); doc.setFontSize(6.5)
-  doc.text('Managed by AHWMB', PW/2, rY+rH+12.5, {align:'center'})
 
   // Resolve the blob before triggering the browser download. This avoids
   // Safari/Chromium races where save() can run before jsPDF has finished
@@ -2204,7 +2198,6 @@ async function buildExpenseLedgerPdf(date: string, rows: ExpenseRow[]) {
   doc.text(reportAmount(total), colXs[2] + colWidths[2] - 1, footY + 6.5, { align: 'right' })
   doc.setFontSize(9)
   doc.text('AHWMB — Dukan Daily Expense Ledger', 105, 278, { align: 'center', maxWidth: 174 })
-  doc.setFontSize(7.5); doc.text('Managed by AHWMB', 105, 282.5, { align: 'center' })
   return doc.output('blob')
 }
 
@@ -2253,7 +2246,6 @@ function buildExpenseLedgerHtml(date: string, rows: ExpenseRow[]) {
     <tbody>${body}<tr class="total"><td></td><td>Total Daily Kharcha</td><td class="amt">${reportAmount(total)}</td></tr></tbody>
   </table>
   <div class="foot">AHWMB — Dukan Daily Expense Ledger</div>
-  <div class="foot" style="font-size:10px;margin-top:2px">Managed by AHWMB</div>
 </div></body></html>`
 }
 

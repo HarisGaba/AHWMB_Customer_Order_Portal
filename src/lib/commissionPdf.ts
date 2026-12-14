@@ -160,7 +160,6 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
   doc.setLineWidth(0.4); doc.line(W / 2 - 58, y + 1.5, W / 2 - 24, y + 1.5); doc.line(W / 2 + 24, y + 1.5, W / 2 + 58, y + 1.5)
   doc.setFont('times', 'italic'); doc.setFontSize(12); doc.text('For Doing Business With Us', W / 2, y + 11, { align: 'center' })
   doc.setLineWidth(0.3); doc.line(W / 2 - 22, y + 15, W / 2 + 22, y + 15)
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('Managed by AHWMB', W / 2, y + 21, { align: 'center' })
 
   return doc.output('blob')
 }
