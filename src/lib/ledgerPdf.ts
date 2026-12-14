@@ -64,5 +64,6 @@ export async function buildLedgerPdf(input: LedgerInput): Promise<Blob> {
     doc.setFontSize(14); doc.text(rs(Number(value)), cx, y + 17, { align: 'center' })
   })
   doc.setTextColor(0)
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.text('Managed by AHWMB', W / 2, y + 30, { align: 'center' })
   return doc.output('blob')
 }

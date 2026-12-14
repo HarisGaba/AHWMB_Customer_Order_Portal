@@ -100,7 +100,7 @@ export function UsersAdmin() {
 
   return <section className="panel report-panel users-panel">
     <div className="report-heading">
-      <div><p className="admin-eyebrow">AHWMB</p><h2 className="admin-heading"><Users size={24} /> Users</h2>
+      <div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading"><Users size={24} /> Users</h2>
         <p className="panel-sub">Create staff logins and choose exactly which pages each person can open.</p></div>
       <button type="button" className="btn-submit report-add" onClick={() => { setFormError(''); setDraft(emptyDraft()) }}><UserPlus size={17} /> Create User</button>
     </div>

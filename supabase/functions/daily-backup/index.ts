@@ -132,11 +132,11 @@ serve(async (req) => {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `backup/${date}` },
       body: JSON.stringify({
-        from: `AHWMB Backup <${FROM_EMAIL}>`,
+        from: `Daily Basket Backup <${FROM_EMAIL}>`,
         to: [TO_EMAIL],
-        subject: `AHWMB daily backup - ${date} (${backup.table_count} tables, ${backup.total_rows} rows)${Object.keys(backup.problems).length ? ' - CHECK' : ''}`,
+        subject: `Daily Basket daily backup - ${date} (${backup.table_count} tables, ${backup.total_rows} rows)${Object.keys(backup.problems).length ? ' - CHECK' : ''}`,
         html: `<div style="font-family:Arial,sans-serif;color:#073d25">
-          <h2 style="margin:0 0 8px">AHWMB daily backup</h2>
+          <h2 style="margin:0 0 8px">Daily Basket daily backup</h2>
           <p style="margin:0 0 12px;color:#374151">The attached file is a full copy of the order portal and POS data for ${date}. Keep these emails — they are your backup.</p>
           <table style="font-size:14px;color:#374151">${summary}</table>${issues ? `<p style="color:#b42318;margin:12px 0 4px"><b>Tables that could not be read completely:</b></p><ul style="color:#b42318">${issues}</ul>` : '<p style="color:#15803d;margin:12px 0 0">Every table was read completely.</p>'}</div>`,
         attachments: [{ filename: `ahwmb-backup-${date}.json`, content: toBase64(JSON.stringify(backup)) }],

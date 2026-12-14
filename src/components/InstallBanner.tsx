@@ -69,7 +69,7 @@ export function InstallBanner({ language }: { language: string }) {
     return <div className="install-banner ios-install-banner" role="status">
       <span aria-hidden="true">📱</span>
       <div className="install-banner-text">
-        <strong>{ur ? 'AHWMB ایپ iPhone پر انسٹال کریں' : 'Install AHWMB App'}</strong>
+        <strong>{ur ? 'Daily Basket ایپ انسٹال کریں' : 'Install Daily Basket App'}</strong>
         <span>{ur ? 'ہوم اسکرین پر ایپ کی طرح رکھیں' : 'Add it to your home screen like an app'}</span>
       </div>
       <button type="button" className="btn-install" onClick={iosInstall} aria-expanded={iosHelp}>{ur ? 'انسٹال کریں' : 'Install'}</button>
@@ -88,7 +88,7 @@ export function InstallBanner({ language }: { language: string }) {
   if (!prompt && !installed) return null
   return <div className="install-banner" role="status">
     <span aria-hidden="true">📱</span>
-    <div className="install-banner-text"><strong>{installed ? (ur ? 'ایپ انسٹال ہو گئی!' : 'App installed successfully!') : (ur ? 'AHWMB ایپ انسٹال کریں' : 'Install AHWMB App')}</strong>
+    <div className="install-banner-text"><strong>{installed ? (ur ? 'ایپ انسٹال ہو گئی!' : 'App installed successfully!') : (ur ? 'Daily Basket ایپ انسٹال کریں' : 'Install Daily Basket App')}</strong>
       {!installed && <span>{ur ? 'فوری رسائی کے لیے ہوم اسکرین پر شامل کریں' : 'Add to home screen for quick access'}</span>}</div>
     {prompt && <button type="button" className="btn-install" disabled={busy} onClick={() => void install()}>{ur ? 'انسٹال کریں' : 'Install'}</button>}
     <button type="button" className="install-banner-dismiss" onClick={() => setDismissed(true)} aria-label={ur ? 'بند کریں' : 'Dismiss'}>✕</button>

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ahwmb-static-v2'
+const CACHE_NAME = 'ahwmb-static-v3'
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/logo.png',
   '/icons/icon-192.png', '/icons/icon-512.png',
-  '/images/ahwmb-hero.png', '/images/ahwmb-hero-desktop.png']
+  '/brand/daily-basket-logo.png', '/brand/daily-basket-emblem.png', '/images/daily-basket-banner.png']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)))
@@ -38,7 +38,7 @@ self.addEventListener('push', event => {
   let data = {}
   try { data = event.data?.json() || {} } catch { data = { body: event.data?.text() } }
 
-  const title = data.title || 'AHWMB — New Order'
+  const title = data.title || 'Daily Basket — New Order'
   const options = {
     body: data.body || 'A new order has been received.',
     icon: '/icons/icon-192.png',

@@ -3302,3 +3302,15 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .ios-install-card small { color:#5d806c; font-size:13px; }
 .ios-install-arrow { font-size:54px; line-height:1; color:#f4c430; margin:6px 0 0; animation:ios-arrow-bounce 1s ease-in-out infinite; text-shadow:0 2px 8px rgba(0,0,0,.4); }
 @keyframes ios-arrow-bounce { 0%,100% { transform:translateY(0) } 50% { transform:translateY(10px) } }
+
+/* Daily Basket banner (public/images/daily-basket-banner.png): whole graphic visible on every screen,
+   never stretched or cut; the box follows the image's own shape. */
+.image-hero.image-hero--brand { aspect-ratio:auto !important; min-height:0 !important; height:auto; max-height:none; max-width:980px; background:#063b27; border-color:#0a5739; }
+.image-hero--brand .image-hero-banner { position:static !important; display:block; width:100%; height:auto; aspect-ratio:1420 / 942; object-fit:contain; background:#063b27; }
+@media (max-width:767px) { .image-hero.image-hero--brand { aspect-ratio:auto !important; border-radius:16px; } }
+.footer-managed { display:block; margin-top:4px; font-size:12px; opacity:.75; letter-spacing:.02em; }
+/* Header emblem: square Daily Basket mark */
+.header-logo img { object-fit:cover; }
+/* rounded square instead of a circle, so the emblem's words are never clipped */
+.header-logo, .header-logo img { border-radius:14px !important; }
+.header-logo { width:60px !important; height:60px !important; }

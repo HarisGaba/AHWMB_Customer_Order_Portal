@@ -243,7 +243,7 @@ It will be removed from Accounts. Its bills and deposits stay saved in the datab
   // ── Accounts list ──
   const shown = accounts.filter(a => `${a.name} ${a.area}`.toLowerCase().includes(search.trim().toLowerCase()))
   return <>{backBar}<section className="panel report-panel">
-    <div className="report-heading"><div><p className="admin-eyebrow">AHWMB</p><h2 className="admin-heading">Accounts</h2><p className="panel-sub">Supplier / party accounts — add an account, then open it to add bill lines and deposits.</p></div></div>
+    <div className="report-heading"><div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading">Accounts</h2><p className="panel-sub">Supplier / party accounts — add an account, then open it to add bill lines and deposits.</p></div></div>
     <form className="acct-add" onSubmit={e => { e.preventDefault(); void addAccount() }}>
       <input className="field-input" value={newAcc.name} onChange={e => setNewAcc({ ...newAcc, name: e.target.value })} placeholder="New account: supplier / party name" />
       <input className="field-input" value={newAcc.area} onChange={e => setNewAcc({ ...newAcc, area: e.target.value })} placeholder="Area (optional)" />

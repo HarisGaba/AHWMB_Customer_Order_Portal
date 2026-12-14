@@ -4,27 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#073d25" />
-    <meta name="description" content="AHWMB – Adam Haji Wali Muhammad & Brothers. Simple grocery ordering portal." />
+    <meta name="description" content="Daily Basket – Your Everyday Grocery Partner. Rice, pulses, spices, flour and oil direct from Jodia Bazar at wholesale rates, delivered home." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="AHWMB" />
-    <meta property="og:title" content="AHWMB · Customer Order Portal" />
-    <meta property="og:description" content="Order rice, pulses, spices and groceries from Adam Haji Wali Muhammad &amp; Brothers, Jodia Bazaar, Karachi." />
+    <meta property="og:site_name" content="Daily Basket" />
+    <meta property="og:title" content="Daily Basket · Customer Order Portal" />
+    <meta property="og:description" content="Daily Basket: rice, pulses, spices, flour and oil direct from Jodia Bazar, Karachi. Premium quality, wholesale rates, home delivery." />
     <meta property="og:url" content="https://ahwmb-customer-order-portal.vercel.app/" />
-    <meta property="og:image" content="https://ahwmb-customer-order-portal.vercel.app/images/ahwmb-social-preview.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1600" />
-    <meta property="og:image:height" content="600" />
-    <meta property="og:image:alt" content="AHWMB rice, pulses, spices and grocery delivery" />
+    <meta property="og:image" content="https://ahwmb-customer-order-portal.vercel.app/images/daily-basket-banner.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1420" />
+    <meta property="og:image:height" content="942" />
+    <meta property="og:image:alt" content="Daily Basket - Your Everyday Grocery Partner" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="AHWMB · Customer Order Portal" />
-    <meta name="twitter:description" content="Order rice, pulses, spices and groceries from Adam Haji Wali Muhammad &amp; Brothers, Karachi." />
-    <meta name="twitter:image" content="https://ahwmb-customer-order-portal.vercel.app/images/ahwmb-social-preview.jpg" />
+    <meta name="twitter:title" content="Daily Basket · Customer Order Portal" />
+    <meta name="twitter:description" content="Daily Basket: rice, pulses, spices, flour and oil direct from Jodia Bazar. Premium quality, wholesale rates, home delivery." />
+    <meta name="twitter:image" content="https://ahwmb-customer-order-portal.vercel.app/images/daily-basket-banner.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>AHWMB · Customer Order Portal</title>
+    <title>Daily Basket · Customer Order Portal</title>
     <link rel="manifest" href="/manifest.json" />
-    <meta name="apple-mobile-web-app-title" content="AHWMB" />
+    <meta name="apple-mobile-web-app-title" content="Daily Basket" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -50,106 +52,23 @@
         pointer-events: none;
       }
 
-      .splash-inner {
-        text-align: center;
-        padding: 32px;
+      #ahwmb-splash { background: #012c08; } /* same green as the Daily Basket logo, so no visible box */
+      .splash-inner { text-align: center; padding: 24px; }
+      .splash-logo {
+        width: min(72vw, 340px); height: auto; display: block; margin: 0 auto;
+        animation: splash-pulse 1.8s ease-in-out infinite;
       }
-
-      .splash-crest {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        width: 110px; height: 110px;
-        margin: 0 auto 20px;
-        background: linear-gradient(135deg, #e4aa2a, #f4c542);
-        border-radius: 22px;
-        border: 3px solid #fad97a;
-        box-shadow: 0 8px 32px rgba(0,0,0,.35);
+      @keyframes splash-pulse {
+        0%, 100% { transform: scale(1); filter: brightness(1); }
+        50% { transform: scale(1.04); filter: brightness(1.18); }
       }
-
-      .splash-crest { border-radius:50%; border:0; overflow:hidden; background:transparent; }
-      .splash-urdu {
-        font-family: 'Noto Naskh Arabic', serif;
-        font-size: 22px;
-        font-weight: 900;
-        color: #052318;
-        line-height: 1;
-      }
-
-      .splash-brand {
-        font-family: system-ui, sans-serif;
-        font-size: 14px;
-        font-weight: 900;
-        letter-spacing: .1em;
-        color: #073d25;
-        line-height: 1.2;
-      }
-
-      .splash-year {
-        font-family: system-ui, sans-serif;
-        font-size: 10px;
-        font-weight: 700;
-        color: #0a5533;
-        letter-spacing: .06em;
-        line-height: 1;
-      }
-
-      .splash-company {
-        font-family: system-ui, sans-serif;
-        font-size: 20px;
-        font-weight: 800;
-        color: #ffffff;
-        line-height: 1.3;
-        margin-bottom: 28px;
-      }
-
-      .splash-dots {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        margin-bottom: 20px;
-      }
-
-      .splash-dots span {
-        width: 10px; height: 10px;
-        border-radius: 50%;
-        background: #e4aa2a;
-        animation: splash-dot 1.2s ease-in-out infinite;
-      }
-
-      .splash-dots span:nth-child(2) { animation-delay: .2s; }
-      .splash-dots span:nth-child(3) { animation-delay: .4s; }
-
-      @keyframes splash-dot {
-        0%, 80%, 100% { transform: scale(0.6); opacity: .4; }
-        40% { transform: scale(1); opacity: 1; }
-      }
-
-      .splash-sub {
-        font-family: system-ui, sans-serif;
-        font-size: 13px;
-        font-weight: 600;
-        color: #b8f0d4;
-        letter-spacing: .08em;
-        text-transform: uppercase;
-      }
+      @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
     </style>
   </head>
   <body>
     <div id="ahwmb-splash">
       <div class="splash-inner">
-        <div class="splash-crest">
-          <img src="/logo.png" alt="AHWMB Logo" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />
-        </div>
-        <p class="splash-company">
-          Adam Haji Wali Muhammad<br>&amp; Brothers
-        </p>
-        <div class="splash-dots">
-          <span></span><span></span><span></span>
-        </div>
-        <p class="splash-sub">Jodia Bazaar, Karachi</p>
+        <img class="splash-logo" src="/brand/daily-basket-logo.png" width="1188" height="660" alt="Daily Basket - Your Everyday Grocery Partner" />
       </div>
     </div>
     <div id="root"></div>

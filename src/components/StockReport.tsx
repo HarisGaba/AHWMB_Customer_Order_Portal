@@ -243,7 +243,7 @@ export function StockReport({ canEdit = true, canTransfer = true }: { canEdit?: 
 
   return <section className="panel report-panel">
     <div className="report-heading">
-      <div><p className="admin-eyebrow">AHWMB</p><h2 className="admin-heading">Stock Report</h2><p className="panel-sub">Choose a godown to see its stock. Add or edit items, or send stock to another place.</p></div>
+      <div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading">Stock Report</h2><p className="panel-sub">Choose a godown to see its stock. Add or edit items, or send stock to another place.</p></div>
       <div className="stock-heading-actions">
         <button type="button" className="btn-secondary stock-print-btn" onClick={() => printStockReport(location, atLocation.filter(r => r.saved && r.item.trim()))} disabled={loading}><Printer size={17} /> Print</button>
       </div>
@@ -468,6 +468,7 @@ function printTransfer(t: Transfer) {
       <tbody>${rows}</tbody>
       <tfoot><tr><td></td><td>Total</td><td class="r">${kgPrint(Number(t.total_quantity))}</td><td class="r">${t.lines.reduce((a, l) => a + (Number(l.bags) || 0), 0) || '—'}</td></tr></tfoot></table>
     <div class="sign"><div>Sent by</div><div>Received by</div></div>
+    <div style="text-align:center;font:700 9px Arial,sans-serif;margin-top:4mm;letter-spacing:.03em">Managed by AHWMB</div>
   </div></body></html>`
   printHtml(html, `stock-transfer-${t.created_at.slice(0, 10)}.pdf`)
 }
@@ -622,6 +623,7 @@ function printStockReport(location: Location, rows: StockRow[]) {
       <tbody>${body}${rows.length ? `<tr class="total"><td></td><td>Total (${rows.length} item${rows.length === 1 ? '' : 's'})</td><td></td><td class="r">${kgPrint(totalKg)}</td><td class="r">${totalBags || '—'}</td></tr>` : ''}</tbody>
     </table>
     <div class="sign"><div>Checked by</div><div>Approved by</div></div>
+    <div style="text-align:center;font:700 9px Arial,sans-serif;margin-top:4mm;letter-spacing:.03em">Managed by AHWMB</div>
   </div></body></html>`, `stock-report-${location}-${new Date().toISOString().slice(0, 10)}.pdf`, 'a5', () => import('../lib/stockPdf').then(m => m.buildStockReportPdf(LOCATION_LABEL[location], rows.map(r => ({ item: r.item, weight: num(r.weight) || null, quantity: num(r.quantity), bags: bagsFor(num(r.quantity), num(r.weight) || null) })), now)))
 }
 

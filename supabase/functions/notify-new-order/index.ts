@@ -137,11 +137,11 @@ serve(async (req) => {
       padding: 24px; text-align: center;">
       <h1 style="margin: 0; color: #e4aa2a;
         font-size: 20px; letter-spacing: 0.1em;">
-        AHWMB
+        Daily Basket
       </h1>
       <p style="margin: 4px 0 0; color: #b8f0d4;
         font-size: 13px;">
-        Adam Haji Wali Muhammad & Brothers
+        Your Everyday Grocery Partner
       </p>
     </div>
 
@@ -276,7 +276,7 @@ serve(async (req) => {
       border: 1px solid #e5e7eb; border-top: none;
       padding: 16px 24px; text-align: center;">
       <p style="margin: 0; font-size: 13px; color: #9ca3af;">
-        AHWMB Customer Order Portal · Jodia Bazaar, Karachi
+        Daily Basket Customer Order Portal · Jodia Bazaar, Karachi · Managed by AHWMB
       </p>
       <p style="margin: 4px 0 0; font-size: 12px;
         color: #d1d5db;">
@@ -315,7 +315,7 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: `AHWMB Orders <${NOTIFY_FROM_EMAIL}>`,
+        from: `Daily Basket Orders <${NOTIFY_FROM_EMAIL}>`,
         to: toEmails,
         subject: `🛒 New Order ${escapeHtml(order_ref)} — ${escapeHtml(customer_name)}`,
         html: emailHtml,
