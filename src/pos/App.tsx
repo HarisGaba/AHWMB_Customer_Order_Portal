@@ -110,7 +110,7 @@ export default function App() {
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" className="pointer-events-none">
                 <div className="flex aspect-square size-9 items-center justify-center overflow-hidden rounded-xl bg-sidebar-primary/15 ring-1 ring-sidebar-primary/40">
-                  <img src="/brand/daily-basket-emblem.png" alt="Daily Basket" className="size-full object-cover" />
+                  <img src="/brand/daily-basket-emblem-clear.png" alt="Daily Basket" className="size-full object-contain p-0.5" />
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-semibold tracking-wide">{SHOP.name} <span className="text-sidebar-primary">POS</span></span>

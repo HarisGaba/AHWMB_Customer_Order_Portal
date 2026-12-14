@@ -1,7 +1,7 @@
 const CACHE_NAME = 'ahwmb-static-v3'
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/logo.png',
   '/icons/icon-192.png', '/icons/icon-512.png',
-  '/brand/daily-basket-logo.png', '/brand/daily-basket-emblem.png', '/images/daily-basket-banner.png']
+  '/brand/daily-basket-logo-clear.png', '/brand/daily-basket-emblem-clear.png', '/images/ahwmb-hero.png', '/images/ahwmb-hero-desktop.png']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)))

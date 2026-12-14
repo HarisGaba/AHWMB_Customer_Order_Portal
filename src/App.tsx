@@ -1208,7 +1208,7 @@ function PortalHeader({
     <header className="app-header">
       <div className="header-brand">
         <div className="header-logo">
-          <img src="/brand/daily-basket-emblem.png" alt="Daily Basket" />
+          <img src="/brand/daily-basket-emblem-clear.png" alt="Daily Basket" />
         </div>
         <div className="header-brand-text">
           <p className="header-eyebrow">Daily Basket</p>
@@ -1520,9 +1520,11 @@ function CustomerPage({
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}
 
       <div className={`page-wrap ${showStickyTotal ? 'page-wrap--sticky-total' : ''}`}>
-        <section className="image-hero image-hero--brand" aria-label="Daily Basket">
-          {/* Replace public/images/daily-basket-banner.png (same name) to update the banner. */}
-          <img className="image-hero-banner" src="/images/daily-basket-banner.png" width={1420} height={942} alt="Daily Basket - Your Everyday Grocery Partner. Direct from Jodia Bazar, wholesale rates for your home. Rice, Pulses, Spices, Flour, Oil. Premium Quality, Wholesale Rates, Home Delivery." />
+        <section className="image-hero" aria-label="Daily Basket premium products">
+          <picture>
+            <source media="(min-width: 768px)" srcSet="/images/ahwmb-hero-desktop.png" />
+            <img src="/images/ahwmb-hero.png" alt="Daily Basket premium rice, pulses and spices delivery" />
+          </picture>
           <div className="image-hero-shade" aria-hidden="true" />
           <div className="image-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
             <span className="image-hero-kicker">{isRtl ? 'جوڑیا بازار · کراچی' : 'JODIA BAZAAR · KARACHI'}</span>

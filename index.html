@@ -52,15 +52,14 @@
         pointer-events: none;
       }
 
-      #ahwmb-splash { background: #012c08; } /* same green as the Daily Basket logo, so no visible box */
       .splash-inner { text-align: center; padding: 24px; }
       .splash-logo {
         width: min(72vw, 340px); height: auto; display: block; margin: 0 auto;
         animation: splash-pulse 1.8s ease-in-out infinite;
       }
       @keyframes splash-pulse {
-        0%, 100% { transform: scale(1); filter: brightness(1); }
-        50% { transform: scale(1.04); filter: brightness(1.18); }
+        0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(244,197,66,.25)); }
+        50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(244,197,66,.6)); }
       }
       @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
     </style>
@@ -68,7 +67,7 @@
   <body>
     <div id="ahwmb-splash">
       <div class="splash-inner">
-        <img class="splash-logo" src="/brand/daily-basket-logo.png" width="1188" height="660" alt="Daily Basket - Your Everyday Grocery Partner" />
+        <img class="splash-logo" src="/brand/daily-basket-logo-clear.png" width="1116" height="643" alt="Daily Basket - Your Everyday Grocery Partner" />
       </div>
     </div>
     <div id="root"></div>

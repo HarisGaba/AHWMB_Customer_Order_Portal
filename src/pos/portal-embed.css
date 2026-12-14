@@ -2911,8 +2911,7 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .image-hero--brand .image-hero-banner { position:static !important; display:block; width:100%; height:auto; aspect-ratio:1420 / 942; object-fit:contain; background:#063b27; }
 @media (max-width:767px) { .image-hero.image-hero--brand { aspect-ratio:auto !important; border-radius:16px; } }
 .footer-managed { display:block; margin-top:4px; font-size:12px; opacity:.75; letter-spacing:.02em; }
-.header-logo img { object-fit:cover; }
-.header-logo, .header-logo img { border-radius:14px !important; }
-.header-logo { width:60px !important; height:60px !important; }
+.header-logo { width:auto !important; height:58px !important; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:0 !important; overflow:visible !important; }
+.header-logo img { width:auto !important; height:100% !important; object-fit:contain !important; border-radius:0 !important; }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }

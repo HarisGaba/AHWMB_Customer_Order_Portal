@@ -59,3 +59,23 @@ const head = Buffer.alloc(6 + 16 * imgs.length); head.writeUInt16LE(0, 0); head.
 let off = head.length
 imgs.forEach((b, i) => { const s = [16, 32][i], o = 6 + 16 * i; head.writeUInt8(s, o); head.writeUInt8(s, o + 1); head.writeUInt16LE(1, o + 4); head.writeUInt16LE(32, o + 6); head.writeUInt32LE(b.length, o + 8); head.writeUInt32LE(off, o + 12); off += b.length })
 writeFileSync('public/favicon.ico', Buffer.concat([head, ...imgs])); console.log('wrote public/favicon.ico')
+
+// Transparent versions (gold only, background removed) for the header and the loading screen.
+// Gold pixels are bright in red; the green background is almost zero in red, so red sets the opacity.
+function transparent(canvas, out) {
+  const c = createCanvas(canvas.width, canvas.height); const g = c.getContext('2d'); g.drawImage(canvas, 0, 0)
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data
+  for (let i = 0; i < d.length; i += 4) {
+    const a = Math.max(0, Math.min(1, (d[i] - 28) / 70))
+    d[i + 3] = Math.round(a * 255)
+  }
+  g.putImageData(im, 0, 0)
+  // trim empty edges
+  let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+  const pad = 6, w = x1 - x0 + 1 + 2 * pad, h = y1 - y0 + 1 + 2 * pad
+  const t = createCanvas(w, h); t.getContext('2d').drawImage(c, x0 - pad, y0 - pad, w, h, 0, 0, w, h)
+  png(t, out)
+}
+transparent(crop(logo, 215, 44, 594, 330, 1188, 660, '#000'), 'public/brand/daily-basket-logo-clear.png')
+transparent(crop(logo, 318, 44, 388, 300, 776, 600, '#000'), 'public/brand/daily-basket-emblem-clear.png')
