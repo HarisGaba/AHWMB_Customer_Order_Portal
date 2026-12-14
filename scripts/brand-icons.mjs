@@ -73,6 +73,11 @@ for (const s of [72, 96, 128, 192, 512]) icon(s, `public/icons/icon-${s}.png`)
 icon(512, 'public/icons/icon-maskable-512.png', 0.62)
 icon(192, 'public/icons/icon-maskable-192.png', 0.62)
 icon(180, 'public/icons/apple-touch-icon.png', 0.78)
+// iPhone / iPad home screen: solid green squares (no transparency), new file names so iOS cannot reuse an old cached icon,
+// plus the root /apple-touch-icon.png and -precomposed.png that iOS requests on its own.
+for (const z of [180, 167, 152]) icon(z, `public/icons/daily-basket-apple-${z}.png`, 0.78)
+icon(180, 'public/apple-touch-icon.png', 0.78)
+icon(180, 'public/apple-touch-icon-precomposed.png', 0.78)
 icon(48, 'public/icons/favicon-48.png', 0.9)
 const f32 = icon(32, 'public/icons/favicon-32.png', 0.92), f16 = icon(16, 'public/icons/favicon-16.png', 0.94)
 const bufs = [f16, f32].map(c => c.toBuffer('image/png'))
