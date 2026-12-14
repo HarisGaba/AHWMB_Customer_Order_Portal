@@ -1,6 +1,7 @@
-const CACHE_NAME = 'ahwmb-static-v3'
+const CACHE_NAME = 'ahwmb-static-v4'
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/logo.png',
-  '/icons/icon-192.png', '/icons/icon-512.png',
+  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png',
+  '/icons/apple-touch-icon.png', '/favicon.ico', '/brand/daily-basket-splash.jpg',
   '/brand/daily-basket-logo-clear.png', '/brand/daily-basket-emblem-clear.png', '/images/ahwmb-hero.png', '/images/ahwmb-hero-desktop.png']
 
 self.addEventListener('install', event => {

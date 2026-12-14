@@ -24,6 +24,7 @@
     <title>Daily Basket · Customer Order Portal</title>
     <link rel="manifest" href="/manifest.json" />
     <meta name="apple-mobile-web-app-title" content="Daily Basket" />
+    <link rel="preload" as="image" href="/brand/daily-basket-splash.jpg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
@@ -52,22 +53,29 @@
         pointer-events: none;
       }
 
-      .splash-inner { text-align: center; padding: 24px; }
+      .splash-inner { width: 100%; height: 100%; box-sizing: border-box; padding: 4vmin; display: flex; align-items: center; justify-content: center; }
       .splash-logo {
-        width: min(72vw, 340px); height: auto; display: block; margin: 0 auto;
-        animation: splash-pulse 1.8s ease-in-out infinite;
+        display: block; width: auto; height: auto;
+        max-width: min(92vw, 760px); max-height: 82vh; object-fit: contain;
+        border-radius: clamp(10px, 2vw, 18px);
+        opacity: 0;
+        animation: splash-in 700ms ease-out forwards, splash-breathe 2.6s ease-in-out 700ms infinite;
       }
-      @keyframes splash-pulse {
-        0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(244,197,66,.25)); }
-        50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(244,197,66,.6)); }
+      @keyframes splash-in {
+        from { opacity: 0; transform: scale(.96); }
+        to { opacity: 1; transform: scale(1); }
       }
-      @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
+      @keyframes splash-breathe {
+        0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 18px rgba(244,197,66,.18), 0 10px 40px rgba(0,0,0,.35); }
+        50% { opacity: 1; transform: scale(1.02); box-shadow: 0 0 46px rgba(244,197,66,.42), 0 10px 40px rgba(0,0,0,.35); }
+      }
+      @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; opacity: 1; } }
     </style>
   </head>
   <body>
     <div id="ahwmb-splash">
       <div class="splash-inner">
-        <img class="splash-logo" src="/brand/daily-basket-logo-clear.png" width="1116" height="643" alt="Daily Basket - Your Everyday Grocery Partner" />
+        <img class="splash-logo" src="/brand/daily-basket-splash.jpg" width="1432" height="952" alt="Daily Basket - Your Everyday Grocery Partner. Direct from Jodia Bazar, wholesale rates for your home: rice, pulses, spices, flour, oil. Premium quality, wholesale rates, home delivery." />
       </div>
     </div>
     <div id="root"></div>
