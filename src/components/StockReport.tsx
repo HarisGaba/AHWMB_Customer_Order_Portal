@@ -382,12 +382,16 @@ function TransferForm({ from, target, rows, onCancel, onDone }: { from: Location
   </section>
 }
 
+const LAST_10_DAYS = 'last-10-days'
+const ALL_TIME = 'all'
+
 function TransferHistory({ location, onBack, canDelete, canChange }: { location: Location; onBack: () => void; canDelete: boolean; canChange: boolean }) {
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
   const [transfers, setTransfers] = useState<Transfer[]>([])
   const [month, setMonth] = useState('')
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
+  const [itemSearch, setItemSearch] = useState('')
 
   const load = useCallback(async () => {
     if (!supabase) return
@@ -406,8 +410,20 @@ function TransferHistory({ location, onBack, canDelete, canChange }: { location:
   useLiveTable(['stock_transfers'], () => void load())
 
   const months = useMemo(() => [...new Set(transfers.map(t => monthKey(t.created_at)))], [transfers])
-  useEffect(() => { if (!months.includes(month)) setMonth(months[0] || '') }, [months, month])
-  const shown = transfers.filter(t => monthKey(t.created_at) === month)
+  useEffect(() => { if (month !== LAST_10_DAYS && month !== ALL_TIME && !months.includes(month)) setMonth(months[0] || '') }, [months, month])
+  // Period: one month, the last 10 days (today and the 9 days before it, across month ends) or everything.
+  const tenDaysFrom = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 9); return d.getTime() }, [transfers])
+  const inPeriod = transfers.filter(t => month === ALL_TIME ? true : month === LAST_10_DAYS ? new Date(t.created_at).getTime() >= tenDaysFrom : monthKey(t.created_at) === month)
+  // Item search: case-insensitive part of the item name (or the item it went into), in any line of a transfer.
+  const query = normItem(itemSearch)
+  const lineMatches = (l: TransferLine) => !!query && (normItem(l.item).includes(query) || (!!l.to_item && normItem(l.to_item).includes(query)))
+  const shown = query ? inPeriod.filter(t => t.lines.some(lineMatches)) : inPeriod
+  // Summary for the searched item: reversed transfers are listed but not counted (their stock went back).
+  const counted = shown.filter(t => !t.cancelled_at)
+  const matchKg = counted.reduce((a, t) => a + t.lines.filter(lineMatches).reduce((b, l) => b + (Number(l.quantity) || 0), 0), 0)
+  const matchBags = counted.reduce((a, t) => a + t.lines.filter(lineMatches).reduce((b, l) => b + (Number(l.bags) || 0), 0), 0)
+  const reversedCount = shown.length - counted.length
+  const periodLabel = month === ALL_TIME ? 'all time' : month === LAST_10_DAYS ? 'the last 10 days' : monthLabel(month)
 
 
   return <section className="panel report-panel">
@@ -418,13 +434,28 @@ function TransferHistory({ location, onBack, canDelete, canChange }: { location:
     {message && <p className="stock-message stock-message--ok" role="status">{message}</p>}
     {loading ? <p className="stock-empty">Loading…</p> : months.length === 0 ? <p className="stock-empty">No transfers yet.</p> : <>
       <div className="site-tabs stock-toolbar">
-        <select className="stock-location-select" value={month} onChange={e => setMonth(e.target.value)} aria-label="Month">
+        <select className="stock-location-select" value={month} onChange={e => setMonth(e.target.value)} aria-label="Period">
+          <option value={LAST_10_DAYS}>Last 10 Days</option>
           {months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
+          <option value={ALL_TIME}>All</option>
         </select>
+        <label className="stock-search transfer-item-search">
+          <Search size={17} aria-hidden="true" />
+          <input type="search" value={itemSearch} onChange={e => setItemSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setItemSearch('') }}
+            placeholder="Search item name (e.g. Mujhahid basmati, Laal lobia)..." aria-label="Search transfers by item name" />
+          {itemSearch && <button type="button" onClick={() => setItemSearch('')} aria-label="Clear item search"><X size={15} /></button>}
+        </label>
         <span className="stock-location-label">{shown.length} transfer{shown.length === 1 ? '' : 's'}</span>
       </div>
+      {query && <div className="transfer-search-summary" role="status">
+        <span><b>{counted.length}</b> transfer{counted.length === 1 ? '' : 's'} of “{itemSearch.trim()}” in {periodLabel}</span>
+        <span>Total deducted <b>{kg(matchKg)}</b></span>
+        <span><b>{matchBags ? matchBags.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</b> bags</span>
+        {reversedCount > 0 && <small>{reversedCount} reversed transfer{reversedCount === 1 ? '' : 's'} shown but not counted</small>}
+      </div>}
       <div className="transfer-history">
-        {shown.map(t => <TransferCard key={t.id} transfer={t} canChange={canChange} onConfirm={setConfirm} onChanged={text => { setMessage(text); void load() }} />)}
+        {shown.length === 0 && <p className="stock-empty">{query ? `No transfers of “${itemSearch.trim()}” in ${periodLabel}.` : `No transfers in ${periodLabel}.`}</p>}
+        {shown.map(t => <TransferCard key={t.id} transfer={t} canChange={canChange} isMatch={lineMatches} onConfirm={setConfirm} onChanged={text => { setMessage(text); void load() }} />)}
       </div>
     </>}
     {confirm && <ConfirmModal request={confirm} onClose={() => setConfirm(null)} />}
@@ -475,7 +506,7 @@ function printTransfer(t: Transfer) {
 type EditLine = { key: string; item: string; quantity: string }
 
 /** One transfer in the history, with Edit / Delete / Print. Edit and Delete keep stock correct. */
-function TransferCard({ transfer: t, canChange, onChanged, onConfirm }: { transfer: Transfer; canChange: boolean; onChanged: (text: string) => void; onConfirm: (request: ConfirmRequest) => void }) {
+function TransferCard({ transfer: t, canChange, onChanged, onConfirm, isMatch }: { transfer: Transfer; canChange: boolean; onChanged: (text: string) => void; onConfirm: (request: ConfirmRequest) => void; isMatch?: (line: TransferLine) => boolean }) {
   const [editing, setEditing] = useState(false)
   const [lines, setLines] = useState<EditLine[]>([])
   const [sourceStock, setSourceStock] = useState<{ item: string; quantity: number }[]>([])
@@ -538,7 +569,7 @@ function TransferCard({ transfer: t, canChange, onChanged, onConfirm }: { transf
     <header><strong>{LOCATION_LABEL[t.from_location] ?? t.from_location} <ArrowRight size={14} /> {LOCATION_LABEL[t.to_location] ?? t.to_location}</strong>
       <span>{when(t.created_at)}{t.edited_at ? ` · edited ${when(t.edited_at)}` : ''}</span></header>
     {!editing
-      ? <ul>{t.lines.map((l, i) => <li key={`${i}-${l.item}`}><span>{l.item}{l.to_item && normItem(l.to_item) !== normItem(l.item) ? ` → ${l.to_item}` : ''}</span><span>{kg(Number(l.quantity))}{l.bags ? ` · ${l.bags} bags` : ''}</span></li>)}</ul>
+      ? <ul>{t.lines.map((l, i) => <li key={`${i}-${l.item}`} className={isMatch?.(l) ? 'transfer-line--match' : undefined}><span>{l.item}{l.to_item && normItem(l.to_item) !== normItem(l.item) ? ` → ${l.to_item}` : ''}</span><span>{kg(Number(l.quantity))}{l.bags ? ` · ${l.bags} bags` : ''}</span></li>)}</ul>
       : <div className="transfer-edit">
         {lines.map((l, i) => <div key={l.key} className="transfer-edit-row">
           <ItemPicker value={l.item} onChange={item => setLines(c => c.map(x => x.key === l.key ? { ...x, item } : x))}

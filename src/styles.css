@@ -3312,3 +3312,10 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 /* Header: gold Daily Basket logo with no background box, sitting straight on the header green */
 .header-logo { width:auto !important; height:58px !important; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:0 !important; overflow:visible !important; }
 .header-logo img { width:auto !important; height:100% !important; object-fit:contain !important; border-radius:0 !important; }
+
+/* Transfer History: item search, period filter and summary */
+.transfer-item-search { max-width:none; flex:2 1 280px; }
+.transfer-search-summary { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; margin:0 0 12px; padding:11px 14px; border-radius:12px; background:#0b2e13; color:#e8f4ec; font-size:14px; }
+.transfer-search-summary b { color:#f4cf63; font-weight:900; }
+.transfer-search-summary small { flex-basis:100%; color:#b9d4c2; font-size:12px; }
+.transfer-card li.transfer-line--match { margin:0 -8px; padding:6px 8px; border-radius:8px; background:#fff6d6; box-shadow:inset 3px 0 0 #e4aa2a; font-weight:800; color:#073d25; }
