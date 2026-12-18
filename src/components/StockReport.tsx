@@ -368,7 +368,10 @@ function TransferForm({ from, target, rows, onCancel, onDone }: { from: Location
               <td data-label="Quantity (kg)"><input className="report-cell-input" type="number" min="0" value={l.quantity} disabled={!l.item} onChange={e => setLine(l.key, { quantity: e.target.value })} placeholder="kg" />
                 {problems[i] && l.item && l.quantity && <small className="transfer-problem">{problems[i]}</small>}</td>
               <td data-label="Bags"><input className="report-cell-input" type="number" min="0" value={l.bags} disabled={!weight} onChange={e => setLine(l.key, { bags: e.target.value })} placeholder={weight ? 'bags' : '—'} /></td>
-              <td data-label="Remove" className="stock-row-actions"><button type="button" className="ledger-delete-btn" disabled={lines.length === 1} onClick={() => setLines(c => c.filter(x => x.key !== l.key))} aria-label="Remove this line (not saved yet)"><X size={14} /> Remove</button></td>
+              <td data-label="Remove" className="stock-row-actions"><button type="button" className="ledger-delete-btn"
+                // Several lines: remove only this one. Last line: clear it (item, kg and bags) so a fresh item can be picked.
+                onClick={() => setLines(c => c.length > 1 ? c.filter(x => x.key !== l.key) : [newDraftLine()])}
+                aria-label={lines.length > 1 ? 'Remove this line (not saved yet)' : 'Clear this line (not saved yet)'}><X size={14} /> Remove</button></td>
             </tr>
           })}
         </tbody></table></div>
