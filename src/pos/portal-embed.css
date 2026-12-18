@@ -2918,5 +2918,10 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .transfer-search-summary b { color:#f4cf63; font-weight:900; }
 .transfer-search-summary small { flex-basis:100%; color:#b9d4c2; font-size:12px; }
 .transfer-card li.transfer-line--match { margin:0 -8px; padding:6px 8px; border-radius:8px; background:#fff6d6; box-shadow:inset 3px 0 0 #e4aa2a; font-weight:800; color:#073d25; }
+.editor-date-edit { display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-size:11px; font-weight:800; color:var(--c-ink-500); letter-spacing:.02em; text-transform:uppercase; }
+.editor-date-edit input { min-height:38px; padding:0 10px; border:1px solid #cfe4d8; border-radius:10px; background:#fff; color:#073d25; font:inherit; font-size:14px; font-weight:700; text-transform:none; letter-spacing:0; direction:ltr; }
+.editor-date-edit input:focus { outline:0; border-color:#0d6b40; box-shadow:0 0 0 3px rgba(13,107,64,.15); }
+.editor-date-edit small { color:#a56a00; font-size:11px; font-weight:700; text-transform:none; letter-spacing:0; }
+@media (max-width: 768px) { .editor-head-meta { flex-wrap:wrap; } .editor-date-edit { align-items:flex-start; flex-basis:100%; } }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }

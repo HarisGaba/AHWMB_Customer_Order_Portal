@@ -227,6 +227,14 @@ const formatDate = (value: string | Date) =>
     hour: '2-digit', minute: '2-digit',
   }).format(new Date(value))
 
+/** ISO time -> value for an <input type="datetime-local"> in the device's own time zone (YYYY-MM-DDTHH:mm). */
+const toDateTimeInput = (iso: string) => {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
 const formatDateShort = (value: string | Date) =>
   new Intl.DateTimeFormat('en-GB', {
     day: '2-digit', month: '2-digit', year: 'numeric',
@@ -2985,10 +2993,13 @@ function AdminPage({
   const [adminView, changeAdminView] = useUrlView<AdminView>(['home','orders','newOrder','add-customer','reports','customer-report','purchase-report','stock-report','products','users'], 'home')
   // Compare both sides in the same normalised shape (field order and extra fields differ after a save,
   // which used to leave "Unsaved changes" on and the PDF buttons disabled right after Save Invoice).
-  const invoiceDirty = !!selected && JSON.stringify([safeItems(pricedItems), Number(balance) || 0, Number(deposit) || 0]) !== JSON.stringify([safeItems(selected.items), Number(selected.balance) || 0, Number(selected.deposit) || 0])
+  // Invoice date being edited (saved with the invoice); a changed date also counts as an unsaved change.
+  const [invoiceDate, setInvoiceDate] = useState('')
+  const invoiceDateChanged = !!selected && !!invoiceDate && invoiceDate !== toDateTimeInput(selected.created_at)
+  const invoiceDirty = !!selected && (invoiceDateChanged || JSON.stringify([safeItems(pricedItems), Number(balance) || 0, Number(deposit) || 0]) !== JSON.stringify([safeItems(selected.items), Number(selected.balance) || 0, Number(selected.deposit) || 0]))
   const setAdminView = changeAdminView
   useUnsavedChanges(adminView === 'orders' && invoiceDirty, 'Leave the invoice screen with unsaved changes? Your edits remain here while this panel stays open.')
-  useEffect(() => { setLastPdf(null) }, [pricedItems, balance, deposit])
+  useEffect(() => { setLastPdf(null) }, [pricedItems, balance, deposit, invoiceDate, selected?.created_at])
   // Which admin views this user may open (the database enforces the same rules).
   // Daily, Stock, Customer and Purchase reports live in the POS / Admin System (/pos).
   const MOVED: AdminView[] = ['reports', 'stock-report', 'customer-report', 'purchase-report']
@@ -3058,6 +3069,7 @@ function AdminPage({
     setPricedItems(safeItems(order.items))
     setBalance(Number(order.balance) || 0)
     setDeposit(Number(order.deposit) || 0)
+    setInvoiceDate(toDateTimeInput(order.created_at))
     setLastPdf(null)
   }
 
@@ -3244,6 +3256,15 @@ function AdminPage({
     const { totalAmount: finalTotalAmount, balance: finalBalance, totalBalance: finalTotalBalance, deposit: finalDeposit, remainingBalance: finalRemaining } = finalFinancials
     const nextOrder: OrderRecord = { ...selected, items, grand_total: finalTotalBalance, total_amount: finalTotalAmount, balance: finalBalance, total_balance: finalTotalBalance, deposit: finalDeposit, remaining_balance: finalRemaining, status: 'completed' }
 
+    // Edited invoice date: checked before anything is saved.
+    const newDate = invoiceDateChanged ? new Date(invoiceDate) : null
+    if (newDate && Number.isNaN(newDate.getTime())) {
+      printTab?.close()
+      setSaving(false)
+      addToast('Enter a valid invoice date (day, month, year and time).', 'error')
+      return
+    }
+
     try {
       // With a version number: the conflict-safe 5-argument save; otherwise (or if that
       // function is not installed) the 4-argument save from migration 20261116_save_order_invoice.
@@ -3258,6 +3279,36 @@ function AdminPage({
       if (!updatedOrder) throw new Error('The order was not updated. Refresh the order list and try again.')
 
       if (typeof updatedOrder.version === 'number') nextOrder.version = updatedOrder.version
+
+      // Then the edited invoice date (only this order's date changes; the old value stays in the activity log).
+      if (newDate) {
+        const { data: dated, error: dateError } = await supabase.rpc('set_order_date', {
+          p_id: selected.id, p_version: typeof nextOrder.version === 'number' ? nextOrder.version : null, p_date: newDate.toISOString(),
+        })
+        if (dateError?.code === 'PGRST202') {
+          // The date function is not installed yet: items are saved; tell exactly what to run.
+          setSelected(nextOrder); setPricedItems(items); setBalance(finalBalance); setDeposit(finalDeposit)
+          setOrders(curr => curr.map(o => o.id === selected.id ? nextOrder : o))
+          printTab?.close()
+          addToast('Invoice items saved. To change invoice dates, run supabase/migrations/20261207_order_invoice_date.sql in Supabase once. Nothing was lost.', 'error')
+          return
+        }
+        if (dateError || !dated) {
+          // Items and amounts are saved; only the date was not. Keep the edited date on screen so it can be saved again.
+          setSelected(nextOrder)
+          setPricedItems(items)
+          setBalance(finalBalance)
+          setDeposit(finalDeposit)
+          setOrders(curr => curr.map(o => o.id === selected.id ? nextOrder : o))
+          printTab?.close()
+          addToast(`Invoice items saved, but the date was not changed${dateError ? `: ${readableError(dateError)}` : ' (the order changed elsewhere; reopen it and try again)'}.`, 'error')
+          return
+        }
+        nextOrder.created_at = dated.created_at
+        if (typeof dated.version === 'number') nextOrder.version = dated.version
+        setInvoiceDate(toDateTimeInput(dated.created_at))
+      }
+
       setSelected(nextOrder)
       setPricedItems(items)
       setBalance(finalBalance)
@@ -3596,6 +3647,11 @@ function AdminPage({
                       {selected.status === 'pending' ? t.pending : t.completed}
                     </span>
                     <span className="editor-date">{formatDate(selected.created_at)}</span>
+                    <label className="editor-date-edit">
+                      <span>{isRtl ? 'انوائس کی تاریخ' : 'Invoice date'}</span>
+                      <input type="datetime-local" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} aria-label="Invoice date and time" />
+                      {invoiceDateChanged && <small>{isRtl ? 'محفوظ کرنے پر تبدیل ہو گی' : 'Changes when you save the invoice'}</small>}
+                    </label>
                   </div>
                 </div>
 
