@@ -3326,3 +3326,10 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .editor-date-edit input:focus { outline:0; border-color:#0d6b40; box-shadow:0 0 0 3px rgba(13,107,64,.15); }
 .editor-date-edit small { color:#a56a00; font-size:11px; font-weight:700; text-transform:none; letter-spacing:0; }
 @media (max-width: 768px) { .editor-head-meta { flex-wrap:wrap; } .editor-date-edit { align-items:flex-start; flex-basis:100%; } }
+
+/* Customer Report account: Bill Amount (top) and Deposit Amount (bottom) sections */
+.cust-section { margin-top:14px; padding:12px 14px 4px; border:1px solid #d6e9dd; border-radius:14px; background:#fff; }
+.cust-section + .cust-section { margin-top:18px; }
+.cust-section > .panel-title { display:flex; align-items:center; gap:8px; margin:0; }
+.cust-section > .panel-title::before { content:""; width:6px; height:20px; border-radius:3px; background:#c0392b; }
+.cust-section--cash > .panel-title::before { background:#0d6b40; }

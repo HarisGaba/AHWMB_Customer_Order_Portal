@@ -7,7 +7,7 @@ import { multiplyCurrency } from '../lib/pricing'
 import { PurchaseReport } from './PurchaseReport'
 
 type Account = { id: string; name: string; area: string }
-type Line = { id: string; account_id: string; date: string; item: string; quantity: number | null; rate: number | null; bags: number | null; amount: number; note: string }
+type Line = { id: string; account_id: string; date: string; item: string; quantity: number | null; rate: number | null; bags: number | null; amount: number; note: string; bc_wc?: string | null }
 type Deposit = { id: string; account_id: string; date: string; amount: number; method: string }
 const METHODS = ['Cash', 'Cheque', 'Online'] as const
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -15,7 +15,9 @@ const rs = (n: number) => `Rs. ${(Number(n) || 0).toLocaleString('en-PK', { maxi
 const cents = (n: number) => Math.round((Number(n) || 0) * 100)
 const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + cents(x.amount), 0) / 100
 const missingTable = (e: { code?: string } | null) => !!e && ['PGRST205', '42P01', 'PGRST202'].includes(e.code || '')
-const blankLine = () => ({ date: today(), item: '', quantity: '', rate: '', bags: '', amount: '' })
+const blankLine = () => ({ date: today(), item: '', quantity: '', rate: '', bags: '', amount: '', bc_wc: '' })
+/** B.C / W.C per bill line (empty = not set; older lines have no value). */
+const BCWC = ['B.C', 'W.C'] as const
 
 /** Fetch every active row of a table (PostgREST returns at most 1000 per request). */
 async function fetchAll<T>(table: string): Promise<{ rows: T[]; error: { code?: string; message?: string } | null }> {
@@ -61,6 +63,7 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
   // Row being edited in place (bill line or deposit), with its typed values.
   const [editLine, setEditLine] = useState<({ id: string } & ReturnType<typeof blankLine>) | null>(null)
   const [editDep, setEditDep] = useState<{ id: string; date: string; amount: string; method: typeof METHODS[number] } | null>(null)
+  const [bcReady, setBcReady] = useState(true)
 
   const load = useCallback(async () => {
     if (!supabase) { setState('error'); setMessage('Database unavailable.'); return }
@@ -70,6 +73,8 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
     setAccounts(a.rows.sort((x, y) => x.name.localeCompare(y.name, 'en', { sensitivity: 'base' })))
     setLines(l.rows.map(r => ({ ...r, amount: Number(r.amount), quantity: r.quantity == null ? null : Number(r.quantity), rate: r.rate == null ? null : Number(r.rate), bags: r.bags == null ? null : Number(r.bags) })))
     setDeposits(d.rows.map(r => ({ ...r, amount: Number(r.amount) })))
+    const probe = await supabase.from('purchase_lines').select('bc_wc').limit(1)
+    setBcReady(!probe.error)
     setState('ready')
   }, [])
   useEffect(() => { void load() }, [load])
@@ -111,9 +116,9 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
     const amount = Number(line.amount)
     if (!line.date || !line.item.trim() || !Number.isFinite(amount) || amount < 0 || line.amount.trim() === '') return setMessage('Enter date, item and amount (or quantity and rate).')
     const num = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
-    if (await run(() => supabase!.from('purchase_lines').insert({ account_id: open.id, date: line.date, item: line.item.trim(), quantity: num(line.quantity), rate: num(line.rate), bags: num(line.bags), amount }), `✓ ${line.item.trim()} added to ${open.name}.`)) setLine(blankLine())
+    if (await run(() => supabase!.from('purchase_lines').insert({ account_id: open.id, date: line.date, item: line.item.trim(), quantity: num(line.quantity), rate: num(line.rate), bags: num(line.bags), amount, ...(bcReady ? { bc_wc: line.bc_wc || null } : {}) }), `✓ ${line.item.trim()} added to ${open.name}.`)) setLine(blankLine())
   }
-  const startEditLine = (l: Line) => { setEditDep(null); setMessage(''); setEditLine({ id: l.id, date: l.date, item: l.item, quantity: l.quantity == null ? '' : String(l.quantity), rate: l.rate == null ? '' : String(l.rate), bags: l.bags == null ? '' : String(l.bags), amount: String(l.amount) }) }
+  const startEditLine = (l: Line) => { setEditDep(null); setMessage(''); setEditLine({ id: l.id, date: l.date, item: l.item, quantity: l.quantity == null ? '' : String(l.quantity), rate: l.rate == null ? '' : String(l.rate), bags: l.bags == null ? '' : String(l.bags), amount: String(l.amount), bc_wc: l.bc_wc || '' }) }
   // Amount = quantity × rate when both are filled (still editable), same as adding a line.
   const setEditLineField = (k: keyof ReturnType<typeof blankLine>, v: string) => setEditLine(cur => {
     if (!cur) return cur
@@ -126,7 +131,7 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
     const amount = Number(editLine.amount)
     if (!editLine.date || !editLine.item.trim() || !Number.isFinite(amount) || amount < 0 || editLine.amount.trim() === '') return setMessage('Enter date, item and amount (or quantity and rate).')
     const num = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
-    if (await run(() => supabase!.from('purchase_lines').update({ date: editLine.date, item: editLine.item.trim(), quantity: num(editLine.quantity), rate: num(editLine.rate), bags: num(editLine.bags), amount }).eq('id', editLine.id), `✓ ${editLine.item.trim()} updated.`)) setEditLine(null)
+    if (await run(() => supabase!.from('purchase_lines').update({ date: editLine.date, item: editLine.item.trim(), quantity: num(editLine.quantity), rate: num(editLine.rate), bags: num(editLine.bags), amount, ...(bcReady ? { bc_wc: editLine.bc_wc || null } : {}) }).eq('id', editLine.id), `✓ ${editLine.item.trim()} updated.`)) setEditLine(null)
   }
   const startEditDep = (d: Deposit) => { setEditLine(null); setMessage(''); setEditDep({ id: d.id, date: d.date, amount: String(d.amount), method: (METHODS as readonly string[]).includes(d.method) ? d.method as typeof METHODS[number] : 'Cash' }) }
   const saveEditDep = async () => {
@@ -188,26 +193,29 @@ It will be removed from Accounts. Its bills and deposits stay saved in the datab
       {message && <p className="form-message" role="status">{message}</p>}
 
       <h3 className="panel-title">Bill lines</h3>
+      {!bcReady && <p className="form-message">B.C / W.C needs a one-time database update: run <strong>supabase/migrations/20261208_purchase_line_bc_wc.sql</strong> in Supabase. Lines still save normally.</p>}
       <form className="acct-line-form" onSubmit={e => { e.preventDefault(); void addLine() }}>
         <label className="field"><span className="field-label">Date</span><input className="field-input" type="date" value={line.date} onChange={e => setLineField('date', e.target.value)} /></label>
         <label className="field acct-item"><span className="field-label">Item name</span><input className="field-input" value={line.item} onChange={e => setLineField('item', e.target.value)} placeholder="e.g. Chana Dal" /></label>
+        <label className="field"><span className="field-label">Bags</span><input className="field-input" type="number" min={0} step="any" value={line.bags} onChange={e => setLineField('bags', e.target.value)} /></label>
         <label className="field"><span className="field-label">Quantity (kg)</span><input className="field-input" type="number" min={0} step="any" value={line.quantity} onChange={e => setLineField('quantity', e.target.value)} /></label>
         <label className="field"><span className="field-label">Rate</span><input className="field-input" type="number" min={0} step="any" value={line.rate} onChange={e => setLineField('rate', e.target.value)} /></label>
-        <label className="field"><span className="field-label">Bags</span><input className="field-input" type="number" min={0} step="any" value={line.bags} onChange={e => setLineField('bags', e.target.value)} /></label>
-        <label className="field"><span className="field-label">Amount</span><input className="field-input" type="number" min={0} step="any" value={line.amount} onChange={e => setLineField('amount', e.target.value)} /></label>
+        <label className="field"><span className="field-label">B.C / W.C</span><select className="field-input" value={line.bc_wc} disabled={!bcReady} title={bcReady ? undefined : 'Run 20261208_purchase_line_bc_wc.sql in Supabase to use B.C / W.C'} onChange={e => setLineField('bc_wc', e.target.value)}><option value="">—</option>{BCWC.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+        <label className="field"><span className="field-label">Total Amount</span><input className="field-input" type="number" min={0} step="any" value={line.amount} onChange={e => setLineField('amount', e.target.value)} /></label>
         <button type="submit" className="btn-submit" disabled={busy}>{busy ? 'Saving…' : 'Add line'}</button>
       </form>
-      <div className="report-table-wrap"><table className="report-table"><thead><tr><th>#</th><th>Date</th><th>Item Name</th><th>Quantity</th><th>Rate</th><th>Bags</th><th>Amount</th><th aria-label="Remove" /></tr></thead><tbody>
+      <div className="report-table-wrap"><table className="report-table"><thead><tr><th>#</th><th>Date</th><th>Item</th><th>Bags</th><th>Quantity</th><th>Rate</th><th>B.C / W.C</th><th>Total Amount</th><th aria-label="Remove" /></tr></thead><tbody>
         {myLines.map((l, i) => editLine?.id === l.id ? <tr key={l.id} className="acct-edit-row"><td>{i + 1}</td>
           <td><input className="report-cell-input" type="date" value={editLine.date} onChange={e => setEditLineField('date', e.target.value)} aria-label="Date" /></td>
           <td><input className="report-cell-input" value={editLine.item} onChange={e => setEditLineField('item', e.target.value)} aria-label="Item name" /></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.bags} onChange={e => setEditLineField('bags', e.target.value)} aria-label="Bags" /></td>
           <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.quantity} onChange={e => setEditLineField('quantity', e.target.value)} aria-label="Quantity" /></td>
           <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.rate} onChange={e => setEditLineField('rate', e.target.value)} aria-label="Rate" /></td>
-          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.bags} onChange={e => setEditLineField('bags', e.target.value)} aria-label="Bags" /></td>
-          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.amount} onChange={e => setEditLineField('amount', e.target.value)} aria-label="Amount" /></td>
+          <td><select className="report-cell-input" value={editLine.bc_wc} disabled={!bcReady} onChange={e => setEditLineField('bc_wc', e.target.value)} aria-label="B.C / W.C"><option value="">—</option>{BCWC.map(v => <option key={v} value={v}>{v}</option>)}</select></td>
+          <td><input className="report-cell-input" type="number" min={0} step="any" value={editLine.amount} onChange={e => setEditLineField('amount', e.target.value)} aria-label="Total Amount" /></td>
           <td className="acct-row-actions"><button type="button" className="btn-submit" disabled={busy} onClick={() => void saveEditLine()}>{busy ? 'Saving…' : 'Save'}</button><button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditLine(null)}>Cancel</button></td></tr>
-          : <tr key={l.id}><td>{i + 1}</td><td>{ddmmyyyy(l.date)}</td><td>{l.item}{l.note && <small className="purchase-area">{l.note}</small>}</td><td>{l.quantity ?? '—'}</td><td>{l.rate == null ? '—' : rs(l.rate)}</td><td>{l.bags ?? '—'}</td><td><strong>{rs(l.amount)}</strong></td><td className="acct-row-actions"><button type="button" className="ledger-edit-btn" disabled={busy} onClick={() => startEditLine(l)}>Edit</button><button type="button" className="ledger-delete-btn" disabled={busy} onClick={() => removeLine(l)}>Remove</button></td></tr>)}
-      </tbody><tfoot><tr><td colSpan={6}><strong>Total Amount</strong></td><td colSpan={2}><strong>{rs(t.bill)}</strong></td></tr></tfoot></table>{!myLines.length && <p className="empty-state">No bill lines in this cycle yet.</p>}</div>
+          : <tr key={l.id}><td>{i + 1}</td><td>{ddmmyyyy(l.date)}</td><td>{l.item}{l.note && <small className="purchase-area">{l.note}</small>}</td><td>{l.bags ?? '—'}</td><td>{l.quantity ?? '—'}</td><td>{l.rate == null ? '—' : rs(l.rate)}</td><td>{l.bc_wc || '—'}</td><td><strong>{rs(l.amount)}</strong></td><td className="acct-row-actions"><button type="button" className="ledger-edit-btn" disabled={busy} onClick={() => startEditLine(l)}>Edit</button><button type="button" className="ledger-delete-btn" disabled={busy} onClick={() => removeLine(l)}>Remove</button></td></tr>)}
+      </tbody><tfoot><tr><td colSpan={7}><strong>Total Amount</strong></td><td colSpan={2}><strong>{rs(t.bill)}</strong></td></tr></tfoot></table>{!myLines.length && <p className="empty-state">No bill lines in this cycle yet.</p>}</div>
 
       <h3 className="panel-title" style={{ marginTop: 20 }}>Deposits</h3>
       <form className="acct-line-form" onSubmit={e => { e.preventDefault(); void addDeposit() }}>

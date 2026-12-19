@@ -3,7 +3,7 @@ import { ddmmyyyy } from './dates'
 export type LedgerInput = {
   account: string
   area?: string
-  lines: { date: string; item: string; quantity: number | null; rate: number | null; bags: number | null; amount: number; note?: string }[]
+  lines: { date: string; item: string; quantity: number | null; rate: number | null; bags: number | null; amount: number; note?: string; bc_wc?: string | null }[]
   deposits: { date: string; amount: number; method: string }[]
   totalBill: number
   totalDeposited: number
@@ -36,11 +36,11 @@ export async function buildLedgerPdf(input: LedgerInput): Promise<Blob> {
 
   doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('Bill lines', M, 50)
   autoTable(doc, { ...table, startY: 52,
-    head: [['#', 'Date', 'Item Name', 'Quantity', 'Rate', 'Bags', 'Amount']],
-    body: input.lines.length ? input.lines.map((l, i) => [String(i + 1), ddmmyyyy(l.date), l.note ? `${l.item}\n${l.note}` : l.item, num(l.quantity), l.rate == null ? '-' : rs(l.rate), num(l.bags), rs(l.amount)]) : [['', '', 'No bill lines', '', '', '', '']],
-    foot: [['', '', 'Total Amount', '', '', '', { content: rs(input.totalBill), styles: { halign: 'right' } }]],
+    head: [['#', 'Date', 'Item', 'Bags', 'Quantity', 'Rate', 'B.C / W.C', 'Total Amount']],
+    body: input.lines.length ? input.lines.map((l, i) => [String(i + 1), ddmmyyyy(l.date), l.note ? `${l.item}\n${l.note}` : l.item, num(l.bags), num(l.quantity), l.rate == null ? '-' : rs(l.rate), l.bc_wc || '-', rs(l.amount)]) : [['', '', 'No bill lines', '', '', '', '', '']],
+    foot: [['', '', 'Total Amount', '', '', '', '', { content: rs(input.totalBill), styles: { halign: 'right' } }]],
     footStyles: { fillColor: [235, 235, 235], textColor: 0, fontStyle: 'bold' },
-    columnStyles: { 0: { cellWidth: 9, halign: 'center' }, 1: { cellWidth: 22 }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right', fontStyle: 'bold' } } })
+    columnStyles: { 0: { cellWidth: 9, halign: 'center' }, 1: { cellWidth: 22 }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'center' }, 7: { halign: 'right', fontStyle: 'bold' } } })
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let y = ((doc as any).lastAutoTable?.finalY ?? 60) + 9
 
