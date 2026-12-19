@@ -24,25 +24,33 @@ const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
 const FROM_EMAIL = Deno.env.get('NOTIFY_FROM_EMAIL') || ''
 const TO_EMAIL = 'ahwmb1965@gmail.com'
 
-// Every table in the database is backed up. These are always included; any other table found in
-// the database (new modules added later) is included automatically too.
+// Every table that exists in the database is backed up: the list is read from the database itself
+// each night, so new modules are included automatically and tables that were never created
+// (e.g. the optional auth_logs) are not reported as errors.
+// KNOWN_TABLES is only the fallback if that list cannot be read; a table in it that does not exist is skipped.
 const KNOWN_TABLES = [
   'orders', 'order_items', 'customers', 'customer_ledger', 'customer_profiles', 'products', 'items',
   'daily_expenses', 'stock_items', 'stock_transfers', 'sales',
   'purchases', 'purchase_deposits', 'purchase_accounts', 'purchase_lines', 'purchase_account_deposits',
-  'app_users', 'activity_log', 'auth_logs', 'push_subscriptions',
+  'app_users', 'activity_log', 'push_subscriptions',
 ]
 const PAGE = 1000
 
-/** All tables the database API exposes (read with the service key, so nothing is hidden). */
-async function discoverTables(): Promise<string[]> {
+/** All tables the database API exposes (read with the service key, so nothing is hidden). null = could not read the list. */
+async function discoverTables(): Promise<string[] | null> {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, Accept: 'application/openapi+json' } })
-    if (!res.ok) return []
+    if (!res.ok) return null
     const spec = await res.json() as { paths?: Record<string, unknown> }
-    return Object.keys(spec.paths || {}).map(p => p.replace(/^\//, '')).filter(p => /^[a-z0-9_]+$/i.test(p))
-  } catch { return [] }
+    const names = Object.keys(spec.paths || {}).map(p => p.replace(/^\//, '')).filter(p => /^[a-z0-9_]+$/i.test(p))
+    return names.length ? names : null
+  } catch { return null }
 }
+
+/** "This table does not exist" (never created) — skipped, not a backup problem. Any other error is reported. */
+const isMissingTable = (error: { code?: string; message?: string } | null, status?: number) =>
+  !!error && (['PGRST205', '42P01', 'PGRST106'].includes(error.code || '') || status === 404 ||
+    /could not find the table|does not exist|schema cache/i.test(error.message || ''))
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const json = (body: unknown, status = 200) =>
@@ -65,17 +73,25 @@ async function isAdmin(authHeader: string | null) {
 
 async function buildBackup() {
   const db = createClient(SUPABASE_URL, SERVICE_KEY)
-  const names = [...new Set([...KNOWN_TABLES, ...(await discoverTables())])].sort()
+  const discovered = await discoverTables()
+  // The database's own list when available (plus the known tables, in case the list is ever incomplete).
+  const names = [...new Set([...KNOWN_TABLES, ...(discovered || [])])].sort()
   const tables: Record<string, unknown[]> = {}
   const counts: Record<string, number> = {}
   const problems: Record<string, string> = {}
+  const skipped: string[] = []
   for (const table of names) {
     try {
       // Total row count first, so the backup can prove it is complete.
       const head = await db.from(table).select('*', { count: 'exact', head: true })
       if (head.error) {
-        if (!KNOWN_TABLES.includes(table) || /does not exist|schema cache/i.test(head.error.message)) continue // a view/function or a table not created yet
-        throw new Error(head.error.message)
+        // A count-only request has no error text, so ask once more with a normal read to see the real reason.
+        const probe = await db.from(table).select('*').limit(1)
+        const err = probe.error || head.error
+        const listed = !!discovered?.includes(table)
+        if (isMissingTable(err, probe.status) && !listed) { skipped.push(table); continue } // never created: nothing to back up
+        if (!listed && !KNOWN_TABLES.includes(table)) { skipped.push(table); continue } // not a readable table (e.g. a view)
+        throw new Error(err.message || `could not be read (HTTP ${probe.status || head.status})`)
       }
       const total = head.count ?? 0
       // Stable order for paging: by id when the table has one, otherwise by every column.
@@ -98,7 +114,7 @@ async function buildBackup() {
     }
   }
   const totalRows = Object.values(counts).reduce((n, c) => n + c, 0)
-  return { app: 'AHWMB', created_at: new Date().toISOString(), table_count: Object.keys(tables).length, total_rows: totalRows, counts, problems, tables }
+  return { app: 'AHWMB', created_at: new Date().toISOString(), table_count: Object.keys(tables).length, total_rows: totalRows, counts, problems, skipped, tables }
 }
 
 const karachiDate = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }) // yyyy-mm-dd
