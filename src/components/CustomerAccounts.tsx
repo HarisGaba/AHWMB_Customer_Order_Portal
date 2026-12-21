@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/errors'
 import { ddmmyyyy } from '../lib/dates'
@@ -6,6 +7,9 @@ import { ddmmyyyy } from '../lib/dates'
 type Customer = { name: string; phone: string; address: string }
 type Kind = 'balance' | 'cash' // balance = bill (amount due), cash = deposit received (same values as before)
 type Entry = { id: string; customer_name: string; date: string; amount: number; type: Kind; created_at?: string }
+
+/** The customer form (card pop-up or inside the account). `original` = the saved name being edited. */
+type CustomerEdit = Customer & { original: string }
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const rs = (n: number) => `Rs. ${(Number(n) || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 })}`
@@ -34,6 +38,7 @@ async function fetchAll<T>(table: string, columns: string, order: string): Promi
  */
 export function CustomerAccounts() {
   const [customers, setCustomers] = useState<Customer[]>([])
+  const [archived, setArchived] = useState<string[]>([]) // deleted accounts: hidden here, records kept
   const [entries, setEntries] = useState<Entry[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [message, setMessage] = useState('')
@@ -43,16 +48,17 @@ export function CustomerAccounts() {
   const [newCustomer, setNewCustomer] = useState<Customer>({ name: '', phone: '', address: '' })
   const [drafts, setDrafts] = useState<Record<Kind, { date: string; amount: string }>>({ balance: { date: today(), amount: '' }, cash: { date: today(), amount: '' } })
   const [editRow, setEditRow] = useState<{ id: string; date: string; amount: string } | null>(null)
-  const [editCustomer, setEditCustomer] = useState<Customer | null>(null)
+  const [editCustomer, setEditCustomer] = useState<CustomerEdit | null>(null)
 
   const load = useCallback(async () => {
     if (!supabase) { setState('error'); setMessage('Database unavailable. Customer accounts cannot load.'); return }
     try {
       const [c, e] = await Promise.all([
-        fetchAll<{ name: string; phone: string | null; address: string | null }>('customers', 'name,phone,address', 'name'),
+        fetchAll<{ name: string; phone: string | null; address: string | null; archived_at?: string | null }>('customers', '*', 'name'),
         fetchAll<Entry>('customer_ledger', '*', 'id'),
       ])
-      setCustomers(c.map(x => ({ name: x.name, phone: x.phone || '', address: x.address || '' })).sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })))
+      setArchived(c.filter(x => x.archived_at).map(x => x.name))
+      setCustomers(c.filter(x => !x.archived_at).map(x => ({ name: x.name, phone: x.phone || '', address: x.address || '' })).sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })))
       setEntries(e.map(x => ({ ...x, amount: Number(x.amount) })))
       setState('ready')
     } catch (error) { setState('error'); setMessage(`Customer accounts could not load: ${friendlyError(error)}. Existing records are preserved.`) }
@@ -73,6 +79,12 @@ export function CustomerAccounts() {
   }, [entries, amountOf])
   const totalFor = (name: string) => { const t = totals.get(name); return { bill: (t?.bill ?? 0) / 100, paid: (t?.paid ?? 0) / 100 } }
 
+  const countFor = (name: string) => {
+    const mine = entries.filter(e => e.customer_name === name)
+    const bills = mine.filter(e => e.type === 'balance').length
+    return { bills, deposits: mine.length - bills }
+  }
+
   const run = async (fn: () => PromiseLike<{ error: unknown; data?: unknown }>, ok: string, mustChange = false) => {
     if (busy || !supabase) return false
     setBusy(true); setMessage('')
@@ -89,15 +101,40 @@ export function CustomerAccounts() {
     const c = { name: newCustomer.name.trim(), phone: newCustomer.phone.trim(), address: newCustomer.address.trim() }
     if (!c.name) return setMessage('Enter the customer name.')
     if (customers.some(x => x.name.trim().toLowerCase() === c.name.toLowerCase())) return setMessage(`${c.name} already has an account.`)
+    const old = archived.find(n => n.trim().toLowerCase() === c.name.toLowerCase())
+    if (old) {
+      const { bills, deposits } = countFor(old)
+      if (!window.confirm(`"${old}" was deleted earlier. Restore the account with its ${bills} bill(s) and ${deposits} deposit(s)?`)) return
+      const restored = { archived_at: null, ...(c.phone && { phone: c.phone }), ...(c.address && { address: c.address }) }
+      if (await run(() => supabase!.from('customers').update(restored).eq('name', old).select('name'), `✓ Customer ${old} restored.`, true)) setNewCustomer({ name: '', phone: '', address: '' })
+      return
+    }
     if (await run(() => supabase!.from('customers').insert(c), `✓ Customer ${c.name} added.`)) setNewCustomer({ name: '', phone: '', address: '' })
   }
   const saveCustomer = async () => {
-    if (!editCustomer || !openName) return
+    if (!editCustomer) return
+    const { original } = editCustomer
     const c = { name: editCustomer.name.trim(), phone: editCustomer.phone.trim(), address: editCustomer.address.trim() }
     if (!c.name) return setMessage('Customer name cannot be empty.')
-    if (c.name.toLowerCase() !== openName.toLowerCase() && customers.some(x => x.name.trim().toLowerCase() === c.name.toLowerCase())) return setMessage(`A customer named ${c.name} already exists.`)
+    const taken = (name: string) => name !== original && name.trim().toLowerCase() === c.name.toLowerCase()
+    if (customers.some(x => taken(x.name))) return setMessage(`A customer named ${c.name} already exists.`)
+    if (archived.some(taken)) return setMessage(`${c.name} is the name of a deleted account. Use a different name.`)
     // Renaming keeps every ledger entry linked (the database carries the new name over to them).
-    if (await run(() => supabase!.from('customers').update(c).eq('name', openName).select('name'), `✓ ${c.name} updated.`, true)) { setOpenName(c.name); setEditCustomer(null) }
+    if (await run(() => supabase!.from('customers').update(c).eq('name', original).select('name'), `✓ ${c.name} updated.`, true)) { setOpenName(cur => cur === original ? c.name : cur); setEditCustomer(null) }
+  }
+  // Delete = hide the account from Customer Report. The customer, bills and deposits stay saved in the database.
+  const deleteCustomer = (c: Customer) => {
+    const { bills, deposits } = countFor(c.name), t = totalFor(c.name)
+    const remaining = (cents(t.bill) - cents(t.paid)) / 100
+    const warning = bills || deposits
+      ? `WARNING: this account has ${bills} bill(s) (${rs(t.bill)}) and ${deposits} deposit(s) (${rs(t.paid)}). ${remaining < 0 ? 'Advance' : 'Remaining'}: ${rs(Math.abs(remaining))}.\n\n`
+      : ''
+    if (!window.confirm(`Delete the account "${c.name}"?\n\n${warning}It will be removed from Customer Report. Its records stay saved in the database, and adding the same name again restores it. Other accounts are not affected.`)) return
+    void run(async () => {
+      const r = await supabase!.from('customers').update({ archived_at: new Date().toISOString() }).eq('name', c.name).select('name')
+      if (r.error && ['PGRST204', '42703'].includes(r.error.code)) throw new Error('Delete needs one database update first: run supabase/migrations/20261209_customer_archive.sql in the Supabase SQL Editor. Nothing was changed.')
+      return r
+    }, `✓ Account ${c.name} deleted.`, true)
   }
 
   const addEntry = async (kind: Kind) => {
@@ -159,7 +196,7 @@ export function CustomerAccounts() {
       })}
 
       <div className="acct-totals"><span>Total Billed <strong>{rs(t.bill)}</strong></span><span>Total Deposited <strong>{rs(t.paid)}</strong></span><span>{remaining < 0 ? 'Advance (deposited more)' : 'Remaining Balance'} <strong className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(Math.abs(remaining))}</strong></span>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditCustomer(editCustomer ? null : { ...open })}>{editCustomer ? 'Close' : 'Edit Customer'}</button></div>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditCustomer(editCustomer ? null : { ...open, original: open.name })}>{editCustomer ? 'Close' : 'Edit Customer'}</button></div>
       {editCustomer && <form className="acct-add" onSubmit={e => { e.preventDefault(); void saveCustomer() }}>
         <input className="field-input" value={editCustomer.name} onChange={e => setEditCustomer({ ...editCustomer, name: e.target.value })} placeholder="Customer name" aria-label="Customer name" />
         <input className="field-input" value={editCustomer.phone} onChange={e => setEditCustomer({ ...editCustomer, phone: e.target.value })} placeholder="Contact number" aria-label="Contact number" />
@@ -193,9 +230,23 @@ export function CustomerAccounts() {
             <span className="acct-row"><span>Total Bill</span><b>{rs(t.bill)}</b></span>
             <span className="acct-row"><span>{remaining < 0 ? 'Advance' : 'Remaining'}</span><b className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(Math.abs(remaining))}</b></span>
           </button>
+          <div className="acct-card-actions">
+            <button type="button" className="acct-edit" disabled={busy} aria-label={`Edit account ${c.name}`} title="Edit account" onClick={e => { e.stopPropagation(); setMessage(''); setEditCustomer({ ...c, original: c.name }) }}>✎ Edit</button>
+            <button type="button" className="acct-delete" disabled={busy} aria-label={`Delete account ${c.name}`} title="Delete account" onClick={e => { e.stopPropagation(); deleteCustomer(c) }}>🗑 Delete</button>
+          </div>
         </div>
       })}
     </div>
+    {editCustomer && createPortal(<div className="portal-embed purchase-portal"><div className="purchase-modal-backdrop" role="presentation">
+      <form className="purchase-modal cust-edit-modal" role="dialog" aria-modal="true" aria-labelledby="cust-edit-title" onSubmit={e => { e.preventDefault(); void saveCustomer() }} onKeyDown={e => { if (e.key === 'Escape' && !busy) { setEditCustomer(null); setMessage('') } }}>
+        <div className="purchase-modal-head"><h3 id="cust-edit-title">Edit {editCustomer.original}</h3></div>
+        <label className="field"><span className="field-label">Customer name</span><input className="field-input" required autoFocus value={editCustomer.name} onChange={e => setEditCustomer({ ...editCustomer, name: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Contact number (optional)</span><input className="field-input" type="tel" value={editCustomer.phone} onChange={e => setEditCustomer({ ...editCustomer, phone: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Address (optional)</span><input className="field-input" value={editCustomer.address} onChange={e => setEditCustomer({ ...editCustomer, address: e.target.value })} /></label>
+        {message && <p className="form-message" role="alert">{message}</p>}
+        <div className="product-actions"><button type="button" className="btn-secondary" disabled={busy} onClick={() => { setEditCustomer(null); setMessage('') }}>Cancel</button><button type="submit" className="btn-submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
+      </form>
+    </div></div>, document.body)}
     {state === 'ready' && !shown.length && <p className="empty-state">{customers.length ? 'No customer matches.' : 'No customers yet — add your first customer above.'}</p>}
   </section>
 }

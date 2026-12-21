@@ -2690,15 +2690,15 @@ export function AdminAddCustomer({ language }: { language: Language }) {
   const [filter, setFilter] = useState('')
   const loadAll = useCallback(async () => {
     if (!supabase) return
-    const rows: { name: string; phone: string | null; address: string | null }[] = []
+    const rows: { name: string; phone: string | null; address: string | null; archived_at?: string | null }[] = []
     for (let offset = 0; ; offset += 1000) {
-      const { data, error } = await supabase.from('customers').select('name,phone,address').order('name').range(offset, offset + 999)
+      const { data, error } = await supabase.from('customers').select('*').order('name').range(offset, offset + 999)
       if (error) { setListError(readableError(error)); return }
       rows.push(...(data || []))
       if (!data || data.length < 1000) break
     }
     setListError('')
-    setAll(rows.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })))
+    setAll(rows.filter(c => !c.archived_at).sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })))
   }, [])
   useEffect(() => { void loadAll() }, [loadAll])
   const shown = all.filter(c => `${c.name} ${c.phone || ''} ${c.address || ''}`.toLowerCase().includes(filter.trim().toLowerCase()))
@@ -2711,7 +2711,11 @@ export function AdminAddCustomer({ language }: { language: Language }) {
     setSaving(true); setMessage('')
     try {
       const { error } = await supabase.from('customers').insert(customer)
-      if (error) throw error
+      if (error?.code === '23505') {
+        // Same name as an account deleted in Customer Report: bring that account back with its records.
+        const { data } = await supabase.from('customers').update({ archived_at: null, ...(customer.phone && { phone: customer.phone }), ...(customer.address && { address: customer.address }) }).eq('name', customer.name).not('archived_at', 'is', null).select('name')
+        if (!data?.length) throw error
+      } else if (error) throw error
       setDraft({ name: '', phone: '', address: '' })
       setMessage(ur ? 'گاہک محفوظ ہو گیا۔' : 'Customer saved successfully.')
       await loadAll()

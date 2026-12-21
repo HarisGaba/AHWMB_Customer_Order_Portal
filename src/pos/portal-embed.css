@@ -2928,5 +2928,15 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .cust-section > .panel-title { display:flex; align-items:center; gap:8px; margin:0; }
 .cust-section > .panel-title::before { content:""; width:6px; height:20px; border-radius:3px; background:#c0392b; }
 .cust-section--cash > .panel-title::before { background:#0d6b40; }
+.acct-card-actions { display:flex; justify-content:flex-end; gap:8px; }
+.acct-edit { border:1px solid #b9d3c2; background:#f3fbf6; color:#0b2e13; font:inherit; font-size:13px; font-weight:700; border-radius:10px; padding:6px 12px; cursor:pointer; }
+.acct-edit:hover { border-color:#0b2e13; background:#e8f4ec; }
+.acct-edit:disabled { opacity:.5; cursor:default; }
+.cust-edit-modal { width:min(440px, 100%); }
+.cust-edit-modal .field { margin:0; }
+.acct-card-actions > button { min-height:38px; width:auto; }
+.cust-edit-modal .field .field-input { padding:0 14px; }
+.cust-edit-modal .product-actions { display:flex; justify-content:flex-end; }
+.cust-edit-modal .product-actions > button { width:auto; min-height:44px; padding:0 22px; }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }
