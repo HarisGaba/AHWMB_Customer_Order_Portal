@@ -16,6 +16,7 @@ import { searchOrders } from './lib/searchOrders'
 import { CustomerAccounts } from './components/CustomerAccounts'
 import { saveCustomerOrder, saveStaffOrder } from './lib/saveRequests'
 import { friendlyError } from './lib/errors'
+import { saveInvoice } from './lib/invoiceSave'
 import { CustomerAccount, localPhone, readCustomerProfile } from './components/CustomerAccount'
 import { encodeOrderTag } from './lib/commission'
 import { PurchaseReport } from './components/PurchaseReport'
@@ -3177,47 +3178,23 @@ function AdminPage({
     }
 
     try {
-      // With a version number: the conflict-safe 5-argument save; otherwise (or if that
-      // function is not installed) the 4-argument save from migration 20261116_save_order_invoice.
-      const base = { p_id: selected.id, p_items: items, p_balance: finalBalance, p_deposit: finalDeposit }
-      let saved = typeof selected.version === 'number'
-        ? await supabase.rpc('save_order_invoice', { ...base, p_version: selected.version })
-        : await supabase.rpc('save_order_invoice', base)
-      if (saved.error?.code === 'PGRST202' && typeof selected.version === 'number') saved = await supabase.rpc('save_order_invoice', base)
-      if (saved.error?.code === 'PGRST202') throw new Error('Invoice saving is not set up in the database yet: run supabase/migrations/20261116_save_order_invoice.sql in Supabase. Nothing was lost.')
-      const { data: updatedOrder, error: updateError } = saved
-      if (updateError) throw updateError
-      if (!updatedOrder) throw new Error('The order was not updated. Refresh the order list and try again.')
-
-      if (typeof updatedOrder.version === 'number') nextOrder.version = updatedOrder.version
-
-      // Then the edited invoice date (only this order's date changes; the old value stays in the activity log).
+      // Items and (when edited) the invoice date are saved together; see lib/invoiceSave.
+      const { order: savedOrder, dateError } = await saveInvoice(supabase, { id: selected.id, version: selected.version, items, balance: finalBalance, deposit: finalDeposit, date: newDate })
+      if (typeof savedOrder.version === 'number') nextOrder.version = savedOrder.version
+      if (dateError) {
+        // Items and amounts are saved; only the date was not. Keep the edited date on screen so it can be saved again.
+        setSelected(nextOrder)
+        setPricedItems(items)
+        setBalance(finalBalance)
+        setDeposit(finalDeposit)
+        setOrders(curr => curr.map(o => o.id === selected.id ? nextOrder : o))
+        printTab?.close()
+        addToast(`Invoice items are saved, but the new date is not. ${readableError(dateError)}`, 'error')
+        return
+      }
       if (newDate) {
-        const { data: dated, error: dateError } = await supabase.rpc('set_order_date', {
-          p_id: selected.id, p_version: typeof nextOrder.version === 'number' ? nextOrder.version : null, p_date: newDate.toISOString(),
-        })
-        if (dateError?.code === 'PGRST202') {
-          // The date function is not installed yet: items are saved; tell exactly what to run.
-          setSelected(nextOrder); setPricedItems(items); setBalance(finalBalance); setDeposit(finalDeposit)
-          setOrders(curr => curr.map(o => o.id === selected.id ? nextOrder : o))
-          printTab?.close()
-          addToast('Invoice items saved. To change invoice dates, run supabase/migrations/20261207_order_invoice_date.sql in Supabase once. Nothing was lost.', 'error')
-          return
-        }
-        if (dateError || !dated) {
-          // Items and amounts are saved; only the date was not. Keep the edited date on screen so it can be saved again.
-          setSelected(nextOrder)
-          setPricedItems(items)
-          setBalance(finalBalance)
-          setDeposit(finalDeposit)
-          setOrders(curr => curr.map(o => o.id === selected.id ? nextOrder : o))
-          printTab?.close()
-          addToast(`Invoice items saved, but the date was not changed${dateError ? `: ${readableError(dateError)}` : ' (the order changed elsewhere; reopen it and try again)'}.`, 'error')
-          return
-        }
-        nextOrder.created_at = dated.created_at
-        if (typeof dated.version === 'number') nextOrder.version = dated.version
-        setInvoiceDate(toDateTimeInput(dated.created_at))
+        nextOrder.created_at = savedOrder.created_at
+        setInvoiceDate(toDateTimeInput(savedOrder.created_at))
       }
 
       setSelected(nextOrder)

@@ -14,8 +14,16 @@ const raw = (e: unknown): { message: string; code: string } => {
   return { message: String(e ?? ''), code: '' }
 }
 
+const SCHEMA_MESSAGE = 'This could not be completed because the system needs an update. Nothing was lost. Please tell the admin.'
+const isSchemaError = (e: unknown) => {
+  const { message, code } = raw(e)
+  return ['PGRST202', 'PGRST204', '42703', '42883'].includes(code) || /could not find the function|column .* (does not exist|of .* not found)|could not find the .* column/i.test(message)
+}
+
 export function friendlyError(e: unknown, fallback = 'Something went wrong. Nothing was lost; please try again.'): string {
   const { message } = raw(e)
+  // A missing table/column/function is for the developer: technical text goes to the console, not the screen.
+  if (isSchemaError(e)) { console.error('Database update needed:', e); return SCHEMA_MESSAGE }
   const friendly = mapError(e, fallback)
   // Keep the original database text in brackets for troubleshooting.
   return message && friendly !== message && !friendly.includes(message) ? `${friendly} [${message}]` : friendly
@@ -30,10 +38,6 @@ function mapError(e: unknown, fallback: string): string {
     return m.includes('login has expired') ? message : 'Your login has expired. Log in again — nothing on this screen was lost.'
   if (code === 'PGRST116' || m.includes('json object requested') || m.includes('no) rows returned'))
     return 'Not saved: this record was not found or this login may not change it. Refresh the page and try again.'
-  if (code === 'PGRST202' || m.includes('could not find the function'))
-    return 'The database is missing an update. Run supabase/manual/check_setup.sql in Supabase to see which file to run.'
-  if (code === 'PGRST204' || /column .* (does not exist|of .* not found)|could not find the .* column/.test(m))
-    return 'The database is missing a column. Run supabase/manual/check_setup.sql in Supabase to see which file to run.'
   if (m.includes('customer prices must be confirmed'))
     return 'Your admin login was not recognised (it may have expired). Log in again and press Submit — the form is kept.'
   if (code === '23505' || m.includes('duplicate key'))
