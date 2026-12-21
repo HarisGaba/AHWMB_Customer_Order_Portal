@@ -27,5 +27,6 @@ from (values
   ('orders.version column',                    exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'version'), '20261210_order_version_and_date.sql'),
   ('invoice date saved with the invoice',      exists(select 1 from pg_proc where proname = 'save_order_invoice_dated'), '20261210_order_version_and_date.sql'),
   ('purchase lines B.C / W.C',                 exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'purchase_lines' and column_name = 'bc_wc'), '20261208_purchase_line_bc_wc.sql'),
-  ('customer account delete',                  exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'customers' and column_name = 'archived_at'), '20261209_customer_archive.sql')
+  ('customer account delete',                  exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'customers' and column_name = 'archived_at'), '20261209_customer_archive.sql'),
+  ('purchase account edit',                    exists(select 1 from pg_proc where proname = 'rename_purchase_account'), '20261211_rename_purchase_account.sql')
 ) as t(item, ok, fix);

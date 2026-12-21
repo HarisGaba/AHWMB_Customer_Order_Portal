@@ -57,6 +57,7 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
   const [search, setSearch] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [newAcc, setNewAcc] = useState({ name: '', area: '' })
+  const [editAcc, setEditAcc] = useState<(Account & { original: string }) | null>(null) // account card being edited
   const [line, setLine] = useState(blankLine)
   const [dep, setDep] = useState<{ date: string; amount: string; method: typeof METHODS[number] }>({ date: today(), amount: '', method: 'Cash' })
   const [confirmClear, setConfirmClear] = useState(false)
@@ -103,6 +104,22 @@ export function PurchaseAccounts({ onBack }: { onBack: () => void }) {
     if (!name) return setMessage('Enter the supplier / party name.')
     if (accounts.some(a => a.name.trim().toLowerCase() === name.toLowerCase())) return setMessage(`${name} already has an account.`)
     if (await run(() => supabase!.from('purchase_accounts').insert({ name, area: newAcc.area.trim() }), `✓ Account ${name} added.`)) setNewAcc({ name: '', area: '' })
+  }
+
+  // Name and area only: bill lines, deposits and balances belong to the account itself, not to its name.
+  const saveAccount = async () => {
+    if (!editAcc) return
+    const name = editAcc.name.trim(), area = editAcc.area.trim()
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+    if (!name) return setMessage('Enter the supplier / party name.')
+    if (accounts.some(a => a.id !== editAcc.id && same(a.name, name))) return setMessage(`${name} already has an account.`)
+    if (await run(async () => {
+      const r = await supabase!.rpc('rename_purchase_account', { p_id: editAcc.id, p_name: name, p_area: area })
+      if (r.error?.code !== 'PGRST202') return r
+      // Before 20261211 is installed, a new name would split this supplier's Purchase Report entries into two accounts.
+      if (!same(name, editAcc.original)) throw new Error('The name cannot be changed until the system is updated. Nothing was changed. Please tell the admin. The area can be changed now.')
+      return supabase!.from('purchase_accounts').update({ name, area }).eq('id', editAcc.id)
+    }, `✓ Account ${name} updated.`)) setEditAcc(null)
   }
 
   // Amount = quantity × rate when both are filled (still editable).
@@ -271,10 +288,22 @@ It will be removed from Accounts. Its bills and deposits stay saved in the datab
             <span className="acct-row"><span>Total Bill</span><b>{rs(t.bill)}</b></span>
             <span className="acct-row"><span>Remaining</span><b className={remaining > 0 ? 'money-negative' : 'money-positive'}>{rs(remaining)}</b></span>
           </button>
-          <button type="button" className="acct-delete" disabled={busy} aria-label={`Delete account ${a.name}`} title="Delete account" onClick={e => { e.stopPropagation(); deleteAccount(a) }}>🗑 Delete</button>
+          <div className="acct-card-actions">
+            <button type="button" className="acct-edit" disabled={busy} aria-label={`Edit account ${a.name}`} title="Edit account" onClick={e => { e.stopPropagation(); setMessage(''); setEditAcc({ ...a, original: a.name }) }}>✎ Edit</button>
+            <button type="button" className="acct-delete" disabled={busy} aria-label={`Delete account ${a.name}`} title="Delete account" onClick={e => { e.stopPropagation(); deleteAccount(a) }}>🗑 Delete</button>
+          </div>
         </div>
       })}
     </div>
+    {editAcc && createPortal(<div className="portal-embed purchase-portal"><div className="purchase-modal-backdrop" role="presentation">
+      <form className="purchase-modal cust-edit-modal" role="dialog" aria-modal="true" aria-labelledby="acct-edit-title" onSubmit={e => { e.preventDefault(); void saveAccount() }} onKeyDown={e => { if (e.key === 'Escape' && !busy) { setEditAcc(null); setMessage('') } }}>
+        <div className="purchase-modal-head"><h3 id="acct-edit-title">Edit {editAcc.original}</h3></div>
+        <label className="field"><span className="field-label">Supplier / party name</span><input className="field-input" required autoFocus value={editAcc.name} onChange={e => setEditAcc({ ...editAcc, name: e.target.value })} /></label>
+        <label className="field"><span className="field-label">Area (optional)</span><input className="field-input" value={editAcc.area} onChange={e => setEditAcc({ ...editAcc, area: e.target.value })} /></label>
+        {message && <p className="form-message" role="alert">{message}</p>}
+        <div className="product-actions"><button type="button" className="btn-secondary" disabled={busy} onClick={() => { setEditAcc(null); setMessage('') }}>Cancel</button><button type="submit" className="btn-submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
+      </form>
+    </div></div>, document.body)}
     {state === 'ready' && !shown.length && <p className="empty-state">{accounts.length ? 'No account matches.' : 'No accounts yet — add your first account above.'}</p>}
   </section></>
 }
