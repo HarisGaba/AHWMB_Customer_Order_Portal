@@ -785,6 +785,8 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     /* ── Main invoice table ── */
     .inv { width:calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse:collapse; table-layout:fixed; page-break-inside:auto; }
     .inv thead { display:table-header-group; }
+    /* Column headings (S.No, Item, Quantity, Per KG/Gram/Piece, Amount): extra bold with a thin outline so they print thick. */
+    .inv thead th { font-weight:900; -webkit-text-stroke:.35px currentColor; }
     .inv tr { page-break-inside:avoid; page-break-after:auto; }
 
     /* ── Financials block ── */
@@ -792,7 +794,7 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     .fin { width:calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse:collapse; border:2.5px solid #000; }
     .fin td { width:20%; border-right:2px solid #000; text-align:center; padding:0; font-weight:700; color:#000; }
     .fin td:last-child { border-right:none; }
-    .fin .lbl { display:block; background:#000; color:#fff; font-weight:900; font-size:10px; letter-spacing:.04em; padding:3mm 2mm; border-bottom:none; text-transform:uppercase; }
+    .fin .lbl { display:block; background:#000; color:#fff; font-weight:900; font-size:10.5px; -webkit-text-stroke:.3px #fff; letter-spacing:.01em; padding:3mm 2mm; border-bottom:none; text-transform:uppercase; }
     .fin .val { display:block; padding:5mm 2mm; font-size:15px; font-weight:900; color:#000; font-family:Georgia,"Times New Roman",serif; }
 
     /* ── Remaining balance row ── */
@@ -1069,21 +1071,29 @@ async function drawInvoice(
   const CW = [10,    40,    25,    26,     21] // sums to the table width (122 mm)
   const HDR_H = 10
 
+  // Headings: filled + thin outline in the text colour so they print thick (white text on the black rows).
+  const heavyHeading = (text: string | string[], x: number, y: number) => {
+    const lw = doc.getLineWidth(); doc.setDrawColor(255); doc.setLineWidth(0.08)
+    doc.text(text, x, y, { align: 'center', renderingMode: 'fillThenStroke' })
+    doc.setLineWidth(lw); doc.setDrawColor(0)
+  }
   const drawItemsHeader = (y: number): number => {
     doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
     doc.rect(TL, y, TW, HDR_H, 'FD')
     for (let i = 1; i < 5; i++) doc.line(CX[i], y, CX[i], y+HDR_H)
-    doc.setFont('times','bold'); doc.setFontSize(7.5); doc.setTextColor(255)
+    doc.setFont('times','bold'); doc.setFontSize(8.5); doc.setTextColor(255)
     const hdrs = ['S.No','Item','Quantity','Per KG/Gram/Piece','Amount (PKR)']
     for (let i = 0; i < 5; i++) {
       const mx = CX[i] + CW[i]/2
       if (i === 3) {
-        doc.text('Per', mx, y+4.5, {align:'center'})
-        doc.text('KG/Gram/Piece', mx, y+8, {align:'center'})
+        doc.setFontSize(8.5)
+        while (doc.getTextWidth('KG/Gram/Piece') > CW[i] - 3 && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25)
+        heavyHeading('Per', mx, y+4.4)
+        heavyHeading('KG/Gram/Piece', mx, y+8.1)
       } else {
-        doc.setFontSize(7.5)
-        while (doc.getTextWidth(hdrs[i]) > CW[i] - 1.5 && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25) // e.g. "Amount (PKR)" stays inside its column
-        doc.text(hdrs[i], mx, y+HDR_H/2+2, {align:'center'})
+        doc.setFontSize(8.5)
+        while (doc.getTextWidth(hdrs[i]) > CW[i] - 3 && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25) // e.g. "Amount (PKR)" stays inside its column
+        heavyHeading(hdrs[i], mx, y+HDR_H/2+1.6)
       }
     }
     doc.setTextColor(0)
@@ -1138,20 +1148,20 @@ async function drawInvoice(
 
   // ── Financials (5-col) ────────────────────────────────────────────────
   const FCW = TW / 5   // 34.8 mm per column
-  const FH  = 7, FRH = 7.5
+  const FH  = 8, FRH = 9
   // Totals block = 3 + 7 + 7.5 + 2 + 8 + ~11 (Thank You) mm; move it to a new page only if it truly does not fit.
   if (curY + 3 + FH + FRH + 2 + 8 + 11 > PH - M - 2) { doc.addPage(); drawFrame(); curY = M+9 }
   const fY = curY + 3
 
   doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
   doc.rect(TL, fY, TW, FH, 'FD')
-  doc.setFont('times','bold'); doc.setFontSize(6.2); doc.setTextColor(255)
+  doc.setFont('times','bold'); doc.setFontSize(7); doc.setTextColor(255)
   const fHdrs = ['TOTAL AMOUNT','BALANCE','TOTAL BALANCE','DEPOSIT','REMAINING BALANCE']
   for (let i = 0; i < 5; i++) {
     const fx = TL + i*FCW
     if (i > 0) doc.line(fx, fY, fx, fY+FH)
     const ls = doc.splitTextToSize(fHdrs[i], FCW-1)
-    doc.text(ls, fx+FCW/2, fY+FH/2+(ls.length>1?-0.3:1.3), {align:'center'})
+    heavyHeading(ls, fx+FCW/2, fY+FH/2+(ls.length>1?-0.4:1.3))
   }
   const fDY = fY + FH
   doc.rect(TL, fDY, TW, FRH)
@@ -1166,7 +1176,7 @@ async function drawInvoice(
   for (let i = 0; i < 5; i++) {
     const fx = TL + i*FCW
     if (i > 0) doc.line(fx, fDY, fx, fDY+FRH)
-    heavyAmount(fVals[i], fx+FCW/2, fDY+FRH/2+1.5, 'center', 9, FCW-1.5)
+    heavyAmount(fVals[i], fx+FCW/2, fDY+FRH/2+1.7, 'center', 10.5, FCW-1.6)
   }
 
   // ── Remaining balance box ─────────────────────────────────────────────
