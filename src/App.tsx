@@ -793,6 +793,12 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     .rem { width:calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse:collapse; border:2.5px solid #000; margin-top:3mm; font-size:18px; font-weight:900; page-break-inside:avoid; break-inside:avoid; }
     .rem td { padding:4mm 8mm; font-weight:900; color:#000; }
     .rem td:last-child { text-align:right; }
+    /* Summary amounts and the final Remaining Balance amount: darker and a little larger, never wrapped. */
+    .fin .val, .rem td:last-child strong { color:#000; opacity:1; font-weight:900; -webkit-text-stroke:.35px #000; white-space:nowrap; font-variant-numeric:tabular-nums lining-nums; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    /* As large as the box allows, up to 16.5px: long figures such as Rs. 2,132,318 stay on one line with a small margin. */
+    .fin-wrap { container-type:inline-size; }
+    .fin .val { font-size:min(16.5px, 2.35cqw); padding-left:.5mm; padding-right:.5mm; }
+    .rem td:last-child strong { font-size:20px; }
 
     /* ── Footer — plain cursive joining text, no extra decoration ── */
     .ftr { text-align:center; margin-top:8mm; }
@@ -1114,6 +1120,15 @@ async function drawInvoice(
     curY += rh
   }
 
+  // Summary amounts: a little larger (shrunk only if a very long figure would not fit), black, filled + thin black outline so they print dark.
+  const heavyAmount = (text: string, x: number, y: number, align: 'center' | 'right', size: number, maxWidth: number) => {
+    doc.setFont('times','bold'); doc.setTextColor(0); doc.setFontSize(size)
+    while (doc.getTextWidth(text) > maxWidth && doc.getFontSize() > 6) doc.setFontSize(doc.getFontSize() - 0.25)
+    const lw = doc.getLineWidth(); doc.setDrawColor(0); doc.setLineWidth(0.09)
+    doc.text(text, x, y, { align, renderingMode: 'fillThenStroke' })
+    doc.setLineWidth(lw)
+  }
+
   // ── Financials (5-col) ────────────────────────────────────────────────
   const FCW = TW / 5   // 34.8 mm per column
   const FH  = 7, FRH = 7.5
@@ -1144,7 +1159,7 @@ async function drawInvoice(
   for (let i = 0; i < 5; i++) {
     const fx = TL + i*FCW
     if (i > 0) doc.line(fx, fDY, fx, fDY+FRH)
-    doc.text(fVals[i], fx+FCW/2, fDY+FRH/2+1.4, {align:'center'})
+    heavyAmount(fVals[i], fx+FCW/2, fDY+FRH/2+1.5, 'center', 9, FCW-1.5)
   }
 
   // ── Remaining balance box ─────────────────────────────────────────────
@@ -1152,7 +1167,7 @@ async function drawInvoice(
   doc.setLineWidth(0.6); doc.rect(TL, rY, TW, rH)
   doc.setFont('times','bold'); doc.setFontSize(10); doc.setTextColor(0)
   doc.text('Remaining Balance:', TL+4, rY+rH/2+1.6)
-  doc.text(`Rs. ${invoiceNumber(financials.remainingBalance)}`, TL+TW-3, rY+rH/2+1.6, {align:'right'})
+  heavyAmount(`Rs. ${invoiceNumber(financials.remainingBalance)}`, TL+TW-3, rY+rH/2+1.8, 'right', 11.5, TW/2)
 
   // ── Footer ────────────────────────────────────────────────────────────
   doc.setFontSize(13); doc.setFont('times','bolditalic'); doc.setTextColor(0)
