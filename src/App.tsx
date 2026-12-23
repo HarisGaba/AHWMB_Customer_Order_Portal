@@ -808,6 +808,10 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     .fin-wrap { container-type:inline-size; }
     .fin .val { font-family:"Times New Roman",Times,serif; font-size:19px; padding-left:.5mm; padding-right:.5mm; }
     .rem td:last-child strong { font-size:20px; }
+    /* Every summary heading gets the height of two lines (REMAINING BALANCE wraps), text centred,
+       so all five amounts sit on the same line. */
+    .fin td { vertical-align:top; }
+    .fin .lbl { display:flex; align-items:center; justify-content:center; line-height:1.2; min-height:2.4em; box-sizing:content-box; }
 
     /* ── Footer — plain cursive joining text, no extra decoration ── */
     .ftr { text-align:center; margin-top:8mm; }
