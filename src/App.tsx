@@ -1142,11 +1142,12 @@ async function drawInvoice(
   }
 
   // Summary amounts: a little larger (shrunk only if a very long figure would not fit), black, filled + thin black outline so they print dark.
-  const heavyAmount = (text: string, x: number, y: number, align: 'center' | 'right', size: number, maxWidth: number) => {
+  // midY is the middle of the box: the baseline is set from the size actually used, so a figure that had to shrink stays level with the others.
+  const heavyAmount = (text: string, x: number, midY: number, align: 'center' | 'right', size: number, maxWidth: number) => {
     doc.setFont('times','bold'); doc.setTextColor(0); doc.setFontSize(size)
     while (doc.getTextWidth(text) > maxWidth && doc.getFontSize() > 6) doc.setFontSize(doc.getFontSize() - 0.25)
     const lw = doc.getLineWidth(); doc.setDrawColor(0); doc.setLineWidth(0.09)
-    doc.text(text, x, y, { align, renderingMode: 'fillThenStroke' })
+    doc.text(text, x, midY + doc.getFontSize() * 0.16, { align, renderingMode: 'fillThenStroke' })
     doc.setLineWidth(lw)
   }
 
@@ -1180,7 +1181,7 @@ async function drawInvoice(
   for (let i = 0; i < 5; i++) {
     const fx = TL + i*FCW
     if (i > 0) doc.line(fx, fDY, fx, fDY+FRH)
-    heavyAmount(fVals[i], fx+FCW/2, fDY+FRH/2+1.7, 'center', 10.5, FCW-1.6)
+    heavyAmount(fVals[i], fx+FCW/2, fDY+FRH/2, 'center', 10.5, FCW-1.6)
   }
 
   // ── Remaining balance box ─────────────────────────────────────────────
@@ -1188,7 +1189,7 @@ async function drawInvoice(
   doc.setLineWidth(0.6); doc.rect(TL, rY, TW, rH)
   doc.setFont('times','bold'); doc.setFontSize(10); doc.setTextColor(0)
   doc.text('Remaining Balance:', TL+4, rY+rH/2+1.6)
-  heavyAmount(`Rs. ${invoiceNumber(financials.remainingBalance)}`, TL+TW-3, rY+rH/2+1.8, 'right', 11.5, TW/2)
+  heavyAmount(`Rs. ${invoiceNumber(financials.remainingBalance)}`, TL+TW-3, rY+rH/2, 'right', 11.5, TW/2)
 
   // ── Footer ────────────────────────────────────────────────────────────
   doc.setFontSize(13); doc.setFont('times','bolditalic'); doc.setTextColor(0)
