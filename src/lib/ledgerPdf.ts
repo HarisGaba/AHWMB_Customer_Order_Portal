@@ -33,7 +33,7 @@ export async function buildLedgerPdf(input: LedgerInput): Promise<Blob> {
 
   const table = { theme: 'grid' as const, margin: { left: M, right: M, bottom: 16 },
     styles: { font: 'helvetica', fontSize: 9, textColor: 0, lineColor: [80, 80, 80] as [number, number, number], lineWidth: 0.15, cellPadding: 1.6 },
-    headStyles: { fillColor: [0, 0, 0] as [number, number, number], textColor: 255, fontStyle: 'bold' as const } }
+    headStyles: { fillColor: [255, 255, 255] as [number, number, number], textColor: 0, fontStyle: 'bold' as const, lineColor: [0, 0, 0] as [number, number, number], lineWidth: 0.4 } }
 
   doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('Bill lines', M, 50)
   autoTable(doc, { ...table, startY: 52,
@@ -57,12 +57,15 @@ export async function buildLedgerPdf(input: LedgerInput): Promise<Blob> {
   if (y + 30 > 285) { doc.addPage(); y = 20 }
 
   // Balance summary.
-  doc.setFillColor(0, 0, 0); doc.rect(M, y, W - 2 * M, 24, 'F')
+  // Summary: white box, solid black borders, black extra-bold text.
+  doc.setDrawColor(0); doc.setLineWidth(0.5); doc.rect(M, y, W - 2 * M, 24)
+  doc.line(M, y + 11, W - M, y + 11)
   const col = (W - 2 * M) / 3
   ;[['TOTAL AMOUNT', input.totalBill], ['TOTAL DEPOSITED', input.totalDeposited], ['REMAINING BALANCE', remaining]].forEach(([label, value], i) => {
     const cx = M + col * i + col / 2
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(String(label), cx, y + 8, { align: 'center' })
-    doc.setFontSize(14); heavyText(doc, rs(Number(value)), cx, y + 17, { align: 'center' }, 0.2, 255) // white on the black band
+    if (i) doc.line(M + col * i, y, M + col * i, y + 24)
+    doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); heavyText(doc, String(label), cx, y + 7.2, { align: 'center' }, 0.08)
+    doc.setFontSize(14); heavyText(doc, rs(Number(value)), cx, y + 19.5, { align: 'center' }, 0.2)
   })
   doc.setTextColor(0)
   return doc.output('blob')

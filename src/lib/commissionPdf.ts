@@ -98,7 +98,7 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
     body,
     theme: 'grid',
     styles: { font: 'helvetica', fontSize: 7.2, textColor: 0, lineColor: [60, 60, 60], lineWidth: 0.15, cellPadding: { top: 0.8, bottom: 0.8, left: 1.6, right: 1.6 }, valign: 'middle', overflow: 'linebreak' },
-    headStyles: { fillColor: [0, 0, 0], textColor: 255, fontStyle: 'bold', fontSize: 7.2, cellPadding: { top: 1, bottom: 1, left: 1, right: 1 }, halign: 'center', valign: 'middle', lineColor: [0, 0, 0] },
+    headStyles: { fillColor: [255, 255, 255], textColor: 0, fontStyle: 'bold', lineWidth: 0.4, fontSize: 7.2, cellPadding: { top: 1, bottom: 1, left: 1, right: 1 }, halign: 'center', valign: 'middle', lineColor: [0, 0, 0] },
     alternateRowStyles: { fillColor: [244, 244, 244] },
     columnStyles: {
       0: { halign: 'center', cellWidth: 12, fontStyle: 'bold' }, 1: { cellWidth: 'auto' }, 2: { halign: 'center', cellWidth: 21 },
@@ -120,8 +120,9 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
   if (y + 60 > H - 9) { doc.addPage(); frame(); y = 16 }
 
   const bandH = 19, colW = (W - 2 * M) / 3
-  doc.setFillColor(0, 0, 0); doc.rect(M, y, W - 2 * M, bandH, 'F')
-  doc.setDrawColor(255); doc.setLineWidth(0.4)
+  // Totals: white band, solid black border, black extra-bold text.
+  doc.setDrawColor(0); doc.setLineWidth(0.5); doc.rect(M, y, W - 2 * M, bandH)
+  doc.setLineWidth(0.4)
   const blocks: [string, string, string][] = [
     ['GRAND TOTAL', `(Without Total ${pct} (Additional))`, `Rs. ${rupees(r.grandTotal)}`],
     [`TOTAL ${pct}`, '(ADDITIONAL)', `Rs. ${rupees(r.totalCommission)}`],
@@ -130,10 +131,10 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
   blocks.forEach(([title, sub, value], i) => {
     const cx = M + colW * i + colW / 2
     if (i) doc.line(M + colW * i, y + 3, M + colW * i, y + bandH - 3)
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(title, cx, y + 4.9, { align: 'center' })
+    doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); heavyText(doc, title, cx, y + 4.9, { align: 'center' }, 0.08)
     doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.text(sub, cx, y + 7.7, { align: 'center' })
     doc.line(cx - colW / 2 + 5, y + 9, cx + colW / 2 - 5, y + 9)
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); heavyText(doc, value, cx, y + 15.4, { align: 'center' }, 0.2, 255) // white on the black band
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); heavyText(doc, value, cx, y + 15.4, { align: 'center' }, 0.2)
   })
   doc.setTextColor(0); doc.setDrawColor(0)
   y += bandH + 2.5
@@ -142,13 +143,13 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
   const boxH = 21
   doc.setLineWidth(0.6); doc.rect(M, y, W - 2 * M, boxH)
   const inner = { x: M + 3, w: W - 2 * M - 6 }, cw = inner.w / 3
-  doc.setFillColor(0, 0, 0); doc.rect(inner.x, y + 2.5, inner.w, 7, 'F')
   doc.setLineWidth(0.3); doc.rect(inner.x, y + 2.5, inner.w, boxH - 5)
+  doc.setLineWidth(0.5); doc.line(inner.x, y + 9.5, inner.x + inner.w, y + 9.5); doc.setLineWidth(0.3) // white heading row, black line under it
   const values = [input.balance, input.deposit, input.balance == null && input.deposit == null ? null : r.remaining]
   ;['BALANCE', 'DEPOSIT', 'REMAINING BALANCE'].forEach((label, i) => {
     const x = inner.x + cw * i
     if (i) doc.line(x, y + 2.5, x, y + boxH - 2.5)
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(label, x + cw / 2, y + 7.4, { align: 'center' })
+    doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); heavyText(doc, label, x + cw / 2, y + 7.4, { align: 'center' }, 0.08)
     doc.setTextColor(0); doc.setFontSize(10.5); doc.text('Rs.', x + 4, y + 15)
     const v = values[i]
     if (v != null) { doc.setFontSize(12); heavyText(doc, rupees(v), x + cw / 2 + 4, y + 14.6, { align: 'center' }, 0.16) }

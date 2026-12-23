@@ -594,7 +594,8 @@ const INV_BASE: React.CSSProperties = {
   overflowWrap: 'anywhere',
   lineHeight: 1.25,
 }
-const INV_TH_C: React.CSSProperties = { ...INV_BASE, textAlign: 'center', background: '#050505', color: '#ffffff', fontSize: '11px' }
+// Header row: white background, extra-bold black text, solid black borders (thicker line under it).
+const INV_TH_C: React.CSSProperties = { ...INV_BASE, textAlign: 'center', background: '#ffffff', color: '#000000', fontWeight: 900, fontSize: '11px', border: '1.5px solid #000000', borderBottom: '2px solid #000000' }
 const INV_TH_L: React.CSSProperties = { ...INV_TH_C, textAlign: 'left' }
 const INV_TD_C: React.CSSProperties = { ...INV_BASE, textAlign: 'center' }
 const INV_TD_L: React.CSSProperties = { ...INV_BASE, textAlign: 'left' }
@@ -684,7 +685,7 @@ const invoicePrintCss = `
   .invoice-financials { width: calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse: collapse; border: 2px solid #050505; margin-top: 5mm; page-break-inside: avoid; }
   .invoice-financials td { width: 20%; border-right: 1px solid #050505; text-align: center; font-weight: 900; color: #000; vertical-align: top; }
   .invoice-financials td:last-child { border-right: 0; }
-  .invoice-financials strong { display: flex; align-items: center; justify-content: center; min-height: calc(2.5em + 4mm); line-height: 1.25; background: #000; color: #fff; font-weight: 900; padding: 2mm 1mm; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
+  .invoice-financials strong { display: flex; align-items: center; justify-content: center; min-height: calc(2.5em + 4mm); line-height: 1.25; background: #fff; color: #000; border-bottom: 2px solid #000; font-weight: 900; padding: 2mm 1mm; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
   .invoice-financials span { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; min-height: calc(2.5em + 8mm); line-height: 1.25; padding: 4mm 1mm; font-size: 13px; color: #000; font-weight: 900; -webkit-text-stroke: .4px #000; font-variant-numeric: tabular-nums lining-nums; }
   .invoice-total-amount { width: calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse: collapse; border: 2px solid #050505; margin-top: 4mm; font-size: 16px; font-weight: 900; page-break-inside: avoid; }
   .invoice-total-amount td { padding: 4mm 7mm; font-weight: 900; color: #000; }
@@ -705,7 +706,7 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
 
   // ── Shared inline style strings ──────────────────────────────────────────
   const F = "font-family:Georgia,'Times New Roman',serif;" // single quotes: this goes inside style="..."
-  const TH = `${F}background:#000;color:#fff;font-weight:900;font-size:12px;padding:8px 6px;text-align:center;border:2px solid #000;vertical-align:middle;`
+  const TH = `${F}background:#fff;color:#000;font-weight:900;font-size:12px;padding:8px 6px;text-align:center;border:2px solid #000;vertical-align:middle;`
   const TH_L = `${TH}text-align:left;`
   const TD = `${F}font-weight:800;font-size:13px;color:#000;padding:8px 6px;text-align:center;border:1.5px solid #000;vertical-align:middle;`
   const TD_L = `${TD}text-align:left;white-space:pre-wrap;font-weight:900;`
@@ -792,7 +793,7 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     .fin { width:calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse:collapse; border:2.5px solid #000; }
     .fin td { width:20%; border-right:2px solid #000; text-align:center; padding:0; font-weight:900; color:#000; vertical-align:top; }
     .fin td:last-child { border-right:none; }
-    .fin .lbl { display:block; background:#000; color:#fff; font-weight:900; font-size:10px; letter-spacing:.04em; padding:3mm 2mm; border-bottom:none; text-transform:uppercase; }
+    .fin .lbl { display:block; background:#fff; color:#000; font-weight:900; font-size:10px; letter-spacing:.04em; padding:3mm 2mm; border-bottom:2px solid #000; text-transform:uppercase; }
     /* Every heading box is two lines tall, so one-line and two-line headings line up and the values share one row. */
     .fin .lbl { display:flex; align-items:center; justify-content:center; min-height:calc(2.5em + 6mm); line-height:1.25; }
     .fin .val { display:flex; align-items:center; justify-content:center; min-height:calc(2.5em + 10mm); line-height:1.25; padding:5mm 2mm; font-size:15px; font-weight:900; color:#000; font-family:Georgia,"Times New Roman",serif; -webkit-text-stroke:.45px #000; font-variant-numeric:tabular-nums lining-nums; }
@@ -1066,10 +1067,12 @@ async function drawInvoice(
   const HDR_H = 10
 
   const drawItemsHeader = (y: number): number => {
-    doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
+    // White header, black extra-bold text, solid black borders with a thicker line underneath.
+    doc.setFillColor('#ffffff'); doc.setDrawColor(0); doc.setLineWidth(0.4)
     doc.rect(TL, y, TW, HDR_H, 'FD')
     for (let i = 1; i < 5; i++) doc.line(CX[i], y, CX[i], y+HDR_H)
-    doc.setFont('times','bold'); doc.setFontSize(7.5); doc.setTextColor(255)
+    doc.setLineWidth(0.7); doc.line(TL, y+HDR_H, TL+TW, y+HDR_H); doc.setLineWidth(0.4)
+    doc.setFont('times','bold'); doc.setFontSize(7.5); doc.setTextColor(0)
     const hdrs = ['S.No','Item','Quantity','Per KG/Gram/Piece','Amount (PKR)']
     for (let i = 0; i < 5; i++) {
       const mx = CX[i] + CW[i]/2
@@ -1131,9 +1134,9 @@ async function drawInvoice(
   if (curY + 3 + FH + FRH + 2 + 8 + 11 > PH - M - 2) { doc.addPage(); drawFrame(); curY = M+9 }
   const fY = curY + 3
 
-  doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
+  doc.setFillColor('#ffffff'); doc.setDrawColor(0); doc.setLineWidth(0.4)
   doc.rect(TL, fY, TW, FH, 'FD')
-  doc.setFont('times','bold'); doc.setFontSize(6.2); doc.setTextColor(255)
+  doc.setFont('times','bold'); doc.setFontSize(6.2); doc.setTextColor(0)
   const fHdrs = ['TOTAL AMOUNT','BALANCE','TOTAL BALANCE','DEPOSIT','REMAINING BALANCE']
   for (let i = 0; i < 5; i++) {
     const fx = TL + i*FCW
@@ -1142,6 +1145,7 @@ async function drawInvoice(
     doc.text(ls, fx+FCW/2, fY+FH/2+(ls.length>1?-0.3:1.3), {align:'center'})
   }
   const fDY = fY + FH
+  doc.setLineWidth(0.7); doc.line(TL, fDY, TL+TW, fDY); doc.setLineWidth(0.4)
   doc.rect(TL, fDY, TW, FRH)
   doc.setFont('times','bold'); doc.setFontSize(8); doc.setTextColor(0)
   const fVals = [
@@ -2162,7 +2166,7 @@ async function buildExpenseLedgerPdf(date: string, rows: ExpenseRow[]) {
     body: validRows.map((row, i) => [i + 1, row.expense_title || '—', reportAmount(row.amount)]),
     // No foot here — we draw the total manually after the table ends (on the last page only)
     styles: { font: 'times', fontStyle: 'bold', fontSize: 11, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.4, cellPadding: 4, overflow: 'linebreak' },
-    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+    headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center', lineWidth: 0.6 },
     bodyStyles: { halign: 'left' },
     tableWidth: 'auto',
     columnStyles: { 0: { cellWidth: 12, halign: 'center' }, 1: { cellWidth: 118, halign: 'left' }, 2: { cellWidth: 44, halign: 'right' } },
@@ -2251,7 +2255,7 @@ function buildExpenseLedgerHtml(date: string, rows: ExpenseRow[]) {
   .meta { text-align: center; margin: 6px 0 18px; font-size: 14px; }
   table { width: 100%; border-collapse: collapse; }
   th, td { border: 1px solid #000; padding: 8px 10px; vertical-align: middle; }
-  th { background: #000; color: #fff; font-size: 14px; }
+  th { background: #fff; color: #000; font-size: 14px; font-weight: 900; border-bottom: 2px solid #000; }
   td.n { width: 12mm; text-align: center; }
   td.amt, th.amt { width: 44mm; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
   td.amt { font-weight: 900; color: #000; -webkit-text-stroke: .35px #000; }
