@@ -682,10 +682,10 @@ const invoicePrintCss = `
   .invoice-table thead { display: table-header-group; }
   .invoice-table tr { page-break-inside: avoid; page-break-after: auto; }
   .invoice-financials { width: calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse: collapse; border: 2px solid #050505; margin-top: 5mm; page-break-inside: avoid; }
-  .invoice-financials td { width: 20%; border-right: 1px solid #050505; text-align: center; font-weight: 900; color: #000; }
+  .invoice-financials td { width: 20%; border-right: 1px solid #050505; text-align: center; font-weight: 900; color: #000; vertical-align: top; }
   .invoice-financials td:last-child { border-right: 0; }
-  .invoice-financials strong { display: block; background: #000; color: #fff; font-weight: 900; padding: 2mm 1mm; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
-  .invoice-financials span { display: block; padding: 4mm 1mm; font-size: 13px; color: #000; font-weight: 900; -webkit-text-stroke: .4px #000; font-variant-numeric: tabular-nums lining-nums; }
+  .invoice-financials strong { display: flex; align-items: center; justify-content: center; min-height: calc(2.5em + 4mm); line-height: 1.25; background: #000; color: #fff; font-weight: 900; padding: 2mm 1mm; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
+  .invoice-financials span { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; min-height: calc(2.5em + 8mm); line-height: 1.25; padding: 4mm 1mm; font-size: 13px; color: #000; font-weight: 900; -webkit-text-stroke: .4px #000; font-variant-numeric: tabular-nums lining-nums; }
   .invoice-total-amount { width: calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse: collapse; border: 2px solid #050505; margin-top: 4mm; font-size: 16px; font-weight: 900; page-break-inside: avoid; }
   .invoice-total-amount td { padding: 4mm 7mm; font-weight: 900; color: #000; }
   .invoice-total-amount td:last-child strong { font-weight: 900; color: #000; -webkit-text-stroke: .45px #000; font-variant-numeric: tabular-nums lining-nums; }
@@ -790,10 +790,12 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     /* ── Financials block ── */
     .fin-wrap { page-break-inside:auto; break-inside:auto; margin-top:4mm; }
     .fin { width:calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse:collapse; border:2.5px solid #000; }
-    .fin td { width:20%; border-right:2px solid #000; text-align:center; padding:0; font-weight:900; color:#000; }
+    .fin td { width:20%; border-right:2px solid #000; text-align:center; padding:0; font-weight:900; color:#000; vertical-align:top; }
     .fin td:last-child { border-right:none; }
     .fin .lbl { display:block; background:#000; color:#fff; font-weight:900; font-size:10px; letter-spacing:.04em; padding:3mm 2mm; border-bottom:none; text-transform:uppercase; }
-    .fin .val { display:block; padding:5mm 2mm; font-size:15px; font-weight:900; color:#000; font-family:Georgia,"Times New Roman",serif; -webkit-text-stroke:.45px #000; font-variant-numeric:tabular-nums lining-nums; }
+    /* Every heading box is two lines tall, so one-line and two-line headings line up and the values share one row. */
+    .fin .lbl { display:flex; align-items:center; justify-content:center; min-height:calc(2.5em + 6mm); line-height:1.25; }
+    .fin .val { display:flex; align-items:center; justify-content:center; min-height:calc(2.5em + 10mm); line-height:1.25; padding:5mm 2mm; font-size:15px; font-weight:900; color:#000; font-family:Georgia,"Times New Roman",serif; -webkit-text-stroke:.45px #000; font-variant-numeric:tabular-nums lining-nums; }
 
     /* ── Remaining balance row ── */
     .rem { width:calc(100% - 8mm); margin-left:auto; margin-right:auto; border-collapse:collapse; border:2.5px solid #000; margin-top:3mm; font-size:18px; font-weight:900; page-break-inside:avoid; break-inside:avoid; }
