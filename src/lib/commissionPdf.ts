@@ -1,4 +1,5 @@
 import { calculateCommission, decimal, ratePercentLabel, rupees, type CommissionLine } from './commission'
+import { heavyText } from './pdfText'
 
 /**
  * A4 "SALES INVOICE" with commission columns, laid out like
@@ -132,7 +133,7 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(title, cx, y + 4.9, { align: 'center' })
     doc.setFont('helvetica', 'normal'); doc.setFontSize(5.8); doc.text(sub, cx, y + 7.7, { align: 'center' })
     doc.line(cx - colW / 2 + 5, y + 9, cx + colW / 2 - 5, y + 9)
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text(value, cx, y + 15.4, { align: 'center' })
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); heavyText(doc, value, cx, y + 15.4, { align: 'center' }, 0.2, 255) // white on the black band
   })
   doc.setTextColor(0); doc.setDrawColor(0)
   y += bandH + 2.5
@@ -150,7 +151,7 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(label, x + cw / 2, y + 7.4, { align: 'center' })
     doc.setTextColor(0); doc.setFontSize(10.5); doc.text('Rs.', x + 4, y + 15)
     const v = values[i]
-    if (v != null) { doc.setFontSize(12); doc.text(rupees(v), x + cw / 2 + 4, y + 14.6, { align: 'center' }) }
+    if (v != null) { doc.setFontSize(12); heavyText(doc, rupees(v), x + cw / 2 + 4, y + 14.6, { align: 'center' }, 0.16) }
     doc.setLineWidth(0.2); doc.setDrawColor(120); doc.line(x + 13, y + 16, x + cw - 6, y + 16); doc.setDrawColor(0)
   })
   y += boxH + 7

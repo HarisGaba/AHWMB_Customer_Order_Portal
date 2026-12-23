@@ -1,4 +1,5 @@
 import { ddmmyyyy } from './dates'
+import { heavyText } from './pdfText'
 
 export type LedgerInput = {
   account: string
@@ -61,7 +62,7 @@ export async function buildLedgerPdf(input: LedgerInput): Promise<Blob> {
   ;[['TOTAL AMOUNT', input.totalBill], ['TOTAL DEPOSITED', input.totalDeposited], ['REMAINING BALANCE', remaining]].forEach(([label, value], i) => {
     const cx = M + col * i + col / 2
     doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(String(label), cx, y + 8, { align: 'center' })
-    doc.setFontSize(14); doc.text(rs(Number(value)), cx, y + 17, { align: 'center' })
+    doc.setFontSize(14); heavyText(doc, rs(Number(value)), cx, y + 17, { align: 'center' }, 0.2, 255) // white on the black band
   })
   doc.setTextColor(0)
   return doc.output('blob')

@@ -63,18 +63,18 @@ export function receiptHtml(sale: Sale) {
   .items .name { font-size: 13.5px; font-weight: 800; line-height: 1.3; overflow-wrap: break-word; word-break: normal; }
   .items .ur { font: 700 14px/1.8 "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
                text-align: left; display: block; }
-  .items .q, .items td.r { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 11.5px; font-weight: 700; }
+  .items .q, .items td.r { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 11.5px; font-weight: 900; -webkit-text-stroke: .25px #000; font-variant-numeric: tabular-nums; }
   .items .q { text-align: center; }
   .items th.q { text-align: center; }
   .grand { margin-top: 2mm; border: 2px solid #000; padding: 2mm 2.5mm; display: flex; align-items: center; justify-content: space-between; }
   .grand span:first-child { font-size: 14px; font-weight: 800; letter-spacing: 2px; }
-  .grand span:last-child { font: 900 18px ui-monospace, Consolas, "Courier New", monospace; min-width:0; text-align:right; }
+  .grand span:last-child { font: 900 18px ui-monospace, Consolas, "Courier New", monospace; min-width:0; text-align:right; -webkit-text-stroke: .4px #000; }
   .settle { margin-top: 1.5mm; border: 1.5px solid #000; padding: 1mm 2.5mm; break-inside: avoid; }
   .settle div { display: flex; justify-content: space-between; align-items: center; padding: 0.6mm 0; font-size: 13px; font-weight: 700; }
-  .settle div > span:last-child { font: 800 13.5px ui-monospace, Consolas, "Courier New", monospace; }
+  .settle div > span:last-child { font: 900 13.5px ui-monospace, Consolas, "Courier New", monospace; -webkit-text-stroke: .3px #000; }
   .settle .lbl-ur { font: 700 14.5px/1.7 "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif; margin-left: 1.5mm; }
   .settle .bal { border-top: 1px dashed #000; margin-top: 0.4mm; padding-top: 1mm; font-size: 14.5px; font-weight: 800; }
-  .settle .bal > span:last-child { font-size: 15.5px; font-weight: 900; }
+  .settle .bal > span:last-child { font-size: 15.5px; font-weight: 900; -webkit-text-stroke: .4px #000; }
   .weight { margin-top: 1.5mm; border: 1.5px dashed #000; padding: 1.6mm 2.5mm; display: flex; align-items: center; justify-content: space-between; }
   .weight span:first-child { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; }
   .weight span:last-child { font: 900 17px ui-monospace, Consolas, "Courier New", monospace; }
