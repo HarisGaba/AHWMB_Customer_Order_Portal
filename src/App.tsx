@@ -704,7 +704,7 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
   const { order, items, financials } = payload
 
   // ── Shared inline style strings ──────────────────────────────────────────
-  const F = 'font-family:Georgia,"Times New Roman",serif;'
+  const F = "font-family:Georgia,'Times New Roman',serif;" // single quotes: this goes inside style="..."
   const TH = `${F}background:#000;color:#fff;font-weight:900;font-size:12px;padding:8px 6px;text-align:center;border:2px solid #000;vertical-align:middle;`
   const TH_L = `${TH}text-align:left;`
   const TD = `${F}font-weight:800;font-size:13px;color:#000;padding:8px 6px;text-align:center;border:1.5px solid #000;vertical-align:middle;`
