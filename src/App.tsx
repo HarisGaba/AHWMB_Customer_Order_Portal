@@ -812,6 +812,9 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
        so all five amounts sit on the same line. */
     .fin td { vertical-align:top; }
     .fin .lbl { display:flex; align-items:center; justify-content:center; line-height:1.2; min-height:2.4em; box-sizing:content-box; }
+    /* Summary heading row (TOTAL AMOUNT … REMAINING BALANCE): white background, extra-bold black text, solid black line under it. */
+    .fin .lbl, .fin td .lbl { background:#FFFFFF !important; background-color:#FFFFFF !important; color:#000000 !important; font-weight:900 !important; opacity:1 !important; -webkit-text-stroke:.3px #000000 !important; border-bottom:2px solid #000000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    @media print { .fin .lbl, .fin td .lbl { background:#FFFFFF !important; background-color:#FFFFFF !important; color:#000000 !important; } }
 
     /* ── Footer — plain cursive joining text, no extra decoration ── */
     .ftr { text-align:center; margin-top:8mm; }
@@ -1076,8 +1079,8 @@ async function drawInvoice(
   const HDR_H = 11.5
 
   // Headings: filled + thin outline in the text colour so they print thick (white text on the black rows).
-  const heavyHeading = (text: string | string[], x: number, y: number) => {
-    const lw = doc.getLineWidth(); doc.setDrawColor(255); doc.setLineWidth(0.08)
+  const heavyHeading = (text: string | string[], x: number, y: number, ink = 255) => {
+    const lw = doc.getLineWidth(); doc.setDrawColor(ink); doc.setLineWidth(0.08)
     doc.text(text, x, y, { align: 'center', renderingMode: 'fillThenStroke' })
     doc.setLineWidth(lw); doc.setDrawColor(0)
   }
@@ -1156,15 +1159,16 @@ async function drawInvoice(
   if (curY + 3 + FH + FRH + 2 + 8 + 11 > PH - M - 2) { doc.addPage(); drawFrame(); curY = M+9 }
   const fY = curY + 3
 
-  doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
+  // Summary heading row: white background, extra-bold black text, black borders.
+  doc.setFillColor('#FFFFFF'); doc.setDrawColor(0); doc.setLineWidth(0.4)
   doc.rect(TL, fY, TW, FH, 'FD')
-  doc.setFont('times','bold'); doc.setFontSize(7); doc.setTextColor(255)
+  doc.setFont('times','bold'); doc.setFontSize(7); doc.setTextColor(0)
   const fHdrs = ['TOTAL AMOUNT','BALANCE','TOTAL BALANCE','DEPOSIT','REMAINING BALANCE']
   for (let i = 0; i < 5; i++) {
     const fx = TL + i*FCW
     if (i > 0) doc.line(fx, fY, fx, fY+FH)
     const ls = doc.splitTextToSize(fHdrs[i], FCW-1)
-    heavyHeading(ls, fx+FCW/2, fY+FH/2+(ls.length>1?-0.4:1.3))
+    heavyHeading(ls, fx+FCW/2, fY+FH/2+(ls.length>1?-0.4:1.3), 0)
   }
   const fDY = fY + FH
   doc.rect(TL, fDY, TW, FRH)

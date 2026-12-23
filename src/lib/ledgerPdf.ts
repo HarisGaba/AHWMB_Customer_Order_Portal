@@ -56,12 +56,17 @@ export async function buildLedgerPdf(input: LedgerInput): Promise<Blob> {
   if (y + 30 > 285) { doc.addPage(); y = 20 }
 
   // Balance summary.
-  doc.setFillColor(0, 0, 0); doc.rect(M, y, W - 2 * M, 24, 'F')
+  // White background, extra-bold black headings and amounts, solid black borders.
   const col = (W - 2 * M) / 3
+  doc.setDrawColor(0); doc.setLineWidth(0.5); doc.rect(M, y, W - 2 * M, 24)
+  doc.line(M, y + 11, W - M, y + 11)
   ;[['TOTAL AMOUNT', input.totalBill], ['TOTAL DEPOSITED', input.totalDeposited], ['REMAINING BALANCE', remaining]].forEach(([label, value], i) => {
     const cx = M + col * i + col / 2
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(String(label), cx, y + 8, { align: 'center' })
-    doc.setFontSize(14); doc.text(rs(Number(value)), cx, y + 17, { align: 'center' })
+    if (i) doc.line(M + col * i, y, M + col * i, y + 24)
+    doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9)
+    doc.setLineWidth(0.1); doc.text(String(label), cx, y + 7, { align: 'center', renderingMode: 'fillThenStroke' })
+    doc.setFontSize(14); doc.text(rs(Number(value)), cx, y + 19.5, { align: 'center', renderingMode: 'fillThenStroke' })
+    doc.setLineWidth(0.5)
   })
   doc.setTextColor(0)
   return doc.output('blob')

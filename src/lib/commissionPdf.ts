@@ -141,13 +141,15 @@ export async function buildCommissionInvoice(input: CommissionInvoiceInput): Pro
   const boxH = 21
   doc.setLineWidth(0.6); doc.rect(M, y, W - 2 * M, boxH)
   const inner = { x: M + 3, w: W - 2 * M - 6 }, cw = inner.w / 3
-  doc.setFillColor(0, 0, 0); doc.rect(inner.x, y + 2.5, inner.w, 7, 'F')
+  // Heading row: white background, extra-bold black text, black line under it.
   doc.setLineWidth(0.3); doc.rect(inner.x, y + 2.5, inner.w, boxH - 5)
+  doc.line(inner.x, y + 9.5, inner.x + inner.w, y + 9.5)
   const values = [input.balance, input.deposit, input.balance == null && input.deposit == null ? null : r.remaining]
   ;['BALANCE', 'DEPOSIT', 'REMAINING BALANCE'].forEach((label, i) => {
     const x = inner.x + cw * i
     if (i) doc.line(x, y + 2.5, x, y + boxH - 2.5)
-    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(label, x + cw / 2, y + 7.4, { align: 'center' })
+    doc.setTextColor(0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10)
+    doc.setLineWidth(0.12); doc.text(label, x + cw / 2, y + 7.4, { align: 'center', renderingMode: 'fillThenStroke' })
     doc.setTextColor(0); doc.setFontSize(10.5); doc.text('Rs.', x + 4, y + 15)
     const v = values[i]
     if (v != null) { doc.setFontSize(12); doc.text(rupees(v), x + cw / 2 + 4, y + 14.6, { align: 'center' }) }
