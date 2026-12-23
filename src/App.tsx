@@ -715,6 +715,12 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     <rect x="10" y="22" width="6" height="6" fill="#000"/>
   </svg>`
 
+  // Summary figure: up to 19px, smaller only when the figure is long (e.g. above Rs. 1 crore) so it never wraps or overflows.
+  const finVal = (n: number) => {
+    const text = `Rs. ${invoiceNumber(n)}`
+    return `<span class="val" style="font-size:min(19px, ${(2.95 * 13 / Math.max(13, text.length)).toFixed(3)}cqw)">${text}</span>`
+  }
+
   // ── Data rows ─────────────────────────────────────────────────────────────
   // Convert \n to <br> and escape HTML special chars in item names
   const escHtml = (s: string) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -795,9 +801,10 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     .rem td:last-child { text-align:right; }
     /* Summary amounts and the final Remaining Balance amount: darker and a little larger, never wrapped. */
     .fin .val, .rem td:last-child strong { color:#000; opacity:1; font-weight:900; -webkit-text-stroke:.35px #000; white-space:nowrap; font-variant-numeric:tabular-nums lining-nums; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    /* As large as the box allows, up to 16.5px: long figures such as Rs. 2,132,318 stay on one line with a small margin. */
+    /* Times digits are narrower than Georgia, so the figures can be larger and still fit on one line.
+       The size (set per figure from its length, see finVal) fills the box with a small margin. */
     .fin-wrap { container-type:inline-size; }
-    .fin .val { font-size:min(16.5px, 2.35cqw); padding-left:.5mm; padding-right:.5mm; }
+    .fin .val { font-family:"Times New Roman",Times,serif; font-size:19px; padding-left:.5mm; padding-right:.5mm; }
     .rem td:last-child strong { font-size:20px; }
 
     /* ── Footer — plain cursive joining text, no extra decoration ── */
@@ -856,11 +863,11 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     <!-- Financials (always at end, page-break-inside:avoid keeps them together) -->
     <div class="fin-wrap">
       <table class="fin"><tbody><tr>
-        <td><span class="lbl">TOTAL AMOUNT</span><span class="val">Rs. ${invoiceNumber(financials.totalAmount)}</span></td>
-        <td><span class="lbl">BALANCE</span><span class="val">Rs. ${invoiceNumber(financials.balance)}</span></td>
-        <td><span class="lbl">TOTAL BALANCE</span><span class="val">Rs. ${invoiceNumber(financials.totalBalance)}</span></td>
-        <td><span class="lbl">DEPOSIT</span><span class="val">Rs. ${invoiceNumber(financials.deposit)}</span></td>
-        <td><span class="lbl">REMAINING BALANCE</span><span class="val">Rs. ${invoiceNumber(financials.remainingBalance)}</span></td>
+        <td><span class="lbl">TOTAL AMOUNT</span>${finVal(financials.totalAmount)}</td>
+        <td><span class="lbl">BALANCE</span>${finVal(financials.balance)}</td>
+        <td><span class="lbl">TOTAL BALANCE</span>${finVal(financials.totalBalance)}</td>
+        <td><span class="lbl">DEPOSIT</span>${finVal(financials.deposit)}</td>
+        <td><span class="lbl">REMAINING BALANCE</span>${finVal(financials.remainingBalance)}</td>
       </tr></tbody></table>
 
       <table class="rem"><tbody><tr>
