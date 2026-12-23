@@ -1073,7 +1073,7 @@ async function drawInvoice(
   // Compact A5 columns: S.No, Item, Quantity, Rate, Amount.
   const CX = [TL, TL+10, TL+50, TL+75, TL+101]
   const CW = [10,    40,    25,    26,     21] // sums to the table width (122 mm)
-  const HDR_H = 10
+  const HDR_H = 11.5
 
   // Headings: filled + thin outline in the text colour so they print thick (white text on the black rows).
   const heavyHeading = (text: string | string[], x: number, y: number) => {
@@ -1085,20 +1085,18 @@ async function drawInvoice(
     doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
     doc.rect(TL, y, TW, HDR_H, 'FD')
     for (let i = 1; i < 5; i++) doc.line(CX[i], y, CX[i], y+HDR_H)
-    doc.setFont('times','bold'); doc.setFontSize(8.5); doc.setTextColor(255)
-    const hdrs = ['S.No','Item','Quantity','Per KG/Gram/Piece','Amount (PKR)']
+    doc.setFont('times','bold'); doc.setTextColor(255)
+    // Headings at 10pt; one that does not fit on one line goes on two (Per / KG/Gram/Piece, Amount / (PKR)),
+    // and only a single word still too wide for its column is shrunk.
+    const hdrs: string[][] = [['S.No'],['Item'],['Quantity'],['Per','KG/Gram/Piece'],['Amount (PKR)']]
     for (let i = 0; i < 5; i++) {
       const mx = CX[i] + CW[i]/2
-      if (i === 3) {
-        doc.setFontSize(8.5)
-        while (doc.getTextWidth('KG/Gram/Piece') > CW[i] - 3 && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25)
-        heavyHeading('Per', mx, y+4.4)
-        heavyHeading('KG/Gram/Piece', mx, y+8.1)
-      } else {
-        doc.setFontSize(8.5)
-        while (doc.getTextWidth(hdrs[i]) > CW[i] - 3 && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25) // e.g. "Amount (PKR)" stays inside its column
-        heavyHeading(hdrs[i], mx, y+HDR_H/2+1.6)
-      }
+      doc.setFontSize(10)
+      let lines = hdrs[i]
+      if (lines.length === 1 && lines[0].includes(' ') && doc.getTextWidth(lines[0]) > CW[i] - 3) lines = doc.splitTextToSize(lines[0], CW[i] - 3) // breaks only at a space
+      while (lines.some(l => doc.getTextWidth(l) > CW[i] - 3) && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25)
+      if (lines.length > 1) { heavyHeading(lines[0], mx, y+5); heavyHeading(lines[1], mx, y+9.3) }
+      else heavyHeading(lines[0], mx, y+HDR_H/2+1.3)
     }
     doc.setTextColor(0)
     return y + HDR_H
