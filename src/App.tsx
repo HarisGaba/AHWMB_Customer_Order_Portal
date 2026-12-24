@@ -790,6 +790,9 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     /* Item heading row (S.No, Item, Quantity, Per KG/Gram/Piece, Amount): white background, extra-bold black text, solid black borders. */
     .inv thead, .inv thead tr, .inv thead th { background:#FFFFFF !important; background-color:#FFFFFF !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .inv thead th { color:#000000 !important; font-weight:900 !important; opacity:1 !important; -webkit-text-stroke:.35px #000000 !important; border:2px solid #000000 !important; }
+    /* Item headings bigger (were 13px). */
+    .inv thead th { font-size:16px; line-height:1.2; padding:2mm 1.5mm; }
+    .inv thead th:nth-child(4) { font-size:14px; padding-left:.5mm; padding-right:.5mm; letter-spacing:-.01em; } /* KG/Gram/Piece stays inside its narrow column */
     @media print { .inv thead, .inv thead tr, .inv thead th { background:#FFFFFF !important; background-color:#FFFFFF !important; } .inv thead th { color:#000000 !important; } }
     .inv tr { page-break-inside:avoid; page-break-after:auto; }
 
