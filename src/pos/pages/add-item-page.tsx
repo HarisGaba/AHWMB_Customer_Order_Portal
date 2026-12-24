@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { friendlyError } from "../../lib/errors"
 import { formatDistanceToNow } from "date-fns"
-import { ArchiveIcon, ArchiveRestoreIcon, CornerDownLeftIcon, PackagePlusIcon, SearchIcon, Trash2Icon } from "lucide-react"
+import { ArchiveIcon, ArchiveRestoreIcon, CornerDownLeftIcon, PackagePlusIcon, PencilIcon, SearchIcon, Trash2Icon } from "lucide-react"
 import { PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
 import { Label } from "@/components/ui/label"
@@ -35,6 +36,7 @@ export function AddItemPage() {
   const [view, setView] = useState<"active" | "archived">("active")
   const [lastAdded, setLastAdded] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<Item | null>(null)
+  const [toEdit, setToEdit] = useState<Item | null>(null)
   const [saving, setSaving] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
   const rateRef = useRef<HTMLInputElement>(null)
@@ -229,6 +231,9 @@ export function AddItemPage() {
                 </TableCell>
                 <TableCell className="pr-4">
                   <div className="flex justify-end gap-1">
+                    <Button variant="outline" size="sm" aria-label={`Edit ${item.name}`} onClick={() => setToEdit(item)}>
+                      <PencilIcon /> Edit
+                    </Button>
                     {view === "active" ? (
                       <Button variant="ghost" size="sm" className="opacity-60 group-hover/row:opacity-100" onClick={() => void archive(item)}>
                         <ArchiveIcon /> Archive
@@ -262,6 +267,8 @@ export function AddItemPage() {
         </Table>
       </Card>
 
+      <EditItemDialog item={toEdit} onClose={() => setToEdit(null)} />
+
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -290,6 +297,89 @@ export function AddItemPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+/**
+ * Edit an item's English name, Urdu name and rate. Updates the same row by its id (no new row; created date,
+ * archive state and past sales are untouched). Only the fields that changed are sent; the rate is left as it is
+ * unless it was changed here.
+ */
+function EditItemDialog({ item, onClose }: { item: Item | null; onClose: () => void }) {
+  const [name, setName] = useState("")
+  const [nameUr, setNameUr] = useState("")
+  const [rate, setRate] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [openFor, setOpenFor] = useState<string | null>(null)
+  if (item && openFor !== item.id) {
+    setOpenFor(item.id)
+    setName(item.name)
+    setNameUr(item.nameUr ?? "")
+    setRate(String(item.rate))
+  }
+  if (!item && openFor !== null) setOpenFor(null)
+
+  async function submit() {
+    if (!item || saving) return
+    const n = name.trim()
+    if (!n) return void toast.error("Item name is required")
+    const rateChanged = rate.trim() !== String(item.rate)
+    const r = parseFloat(rate)
+    if (rateChanged && (rate.trim() === "" || !(r >= 0))) return void toast.error("Enter a valid rate")
+    const details: { name?: string; nameUr?: string } = {}
+    if (n !== item.name) details.name = n
+    if (nameUr.trim() !== (item.nameUr ?? "").trim()) details.nameUr = nameUr
+    if (!details.name && details.nameUr === undefined && !rateChanged) return onClose()
+    setSaving(true)
+    try {
+      if (details.name !== undefined || details.nameUr !== undefined) await actions.updateDetails(item.id, details)
+      if (rateChanged) await actions.updateRate(item.id, r)
+      toast.success(`Saved ${n}`)
+      onClose()
+    } catch (e) {
+      toast.error("Not saved", { description: errMsg(e) })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Edit item</DialogTitle>
+          <DialogDescription>Correct the English or Urdu spelling, or the rate. Past bills keep the name they were saved with.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
+          <div className="grid gap-2">
+            <Label htmlFor="edit-item-name">Item Name</Label>
+            <Input id="edit-item-name" autoFocus autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className="h-10 text-base" />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="edit-item-name-ur">Urdu Name</Label>
+            <Input id="edit-item-name-ur" dir="rtl" lang="ur" autoComplete="off" placeholder="مثلاً چنا دال" value={nameUr} onChange={(e) => setNameUr(e.target.value)} className="font-urdu h-10 text-base" />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="edit-item-rate">Rate</Label>
+            <Input id="edit-item-rate" type="number" min={0} step="any" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} className="h-10 text-right font-mono text-base" />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
