@@ -787,6 +787,10 @@ function buildInvoiceHtml(payload: InvoicePayload): string {
     .inv thead { display:table-header-group; }
     /* Column headings (S.No, Item, Quantity, Per KG/Gram/Piece, Amount): extra bold with a thin outline so they print thick. */
     .inv thead th { font-weight:900; -webkit-text-stroke:.35px currentColor; }
+    /* Item heading row (S.No, Item, Quantity, Per KG/Gram/Piece, Amount): white background, extra-bold black text, solid black borders. */
+    .inv thead, .inv thead tr, .inv thead th { background:#FFFFFF !important; background-color:#FFFFFF !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .inv thead th { color:#000000 !important; font-weight:900 !important; opacity:1 !important; -webkit-text-stroke:.35px #000000 !important; border:2px solid #000000 !important; }
+    @media print { .inv thead, .inv thead tr, .inv thead th { background:#FFFFFF !important; background-color:#FFFFFF !important; } .inv thead th { color:#000000 !important; } }
     .inv tr { page-break-inside:avoid; page-break-after:auto; }
 
     /* ── Financials block ── */
@@ -1085,10 +1089,11 @@ async function drawInvoice(
     doc.setLineWidth(lw); doc.setDrawColor(0)
   }
   const drawItemsHeader = (y: number): number => {
-    doc.setFillColor('#000000'); doc.setDrawColor(0); doc.setLineWidth(0.4)
+    // Item heading row: white background, extra-bold black text, solid black borders.
+    doc.setFillColor('#FFFFFF'); doc.setDrawColor(0); doc.setLineWidth(0.4)
     doc.rect(TL, y, TW, HDR_H, 'FD')
     for (let i = 1; i < 5; i++) doc.line(CX[i], y, CX[i], y+HDR_H)
-    doc.setFont('times','bold'); doc.setTextColor(255)
+    doc.setFont('times','bold'); doc.setTextColor(0)
     // Headings at 10pt; one that does not fit on one line goes on two (Per / KG/Gram/Piece, Amount / (PKR)),
     // and only a single word still too wide for its column is shrunk.
     const hdrs: string[][] = [['S.No'],['Item'],['Quantity'],['Per','KG/Gram/Piece'],['Amount (PKR)']]
@@ -1098,8 +1103,8 @@ async function drawInvoice(
       let lines = hdrs[i]
       if (lines.length === 1 && lines[0].includes(' ') && doc.getTextWidth(lines[0]) > CW[i] - 3) lines = doc.splitTextToSize(lines[0], CW[i] - 3) // breaks only at a space
       while (lines.some(l => doc.getTextWidth(l) > CW[i] - 3) && doc.getFontSize() > 5.5) doc.setFontSize(doc.getFontSize() - 0.25)
-      if (lines.length > 1) { heavyHeading(lines[0], mx, y+5); heavyHeading(lines[1], mx, y+9.3) }
-      else heavyHeading(lines[0], mx, y+HDR_H/2+1.3)
+      if (lines.length > 1) { heavyHeading(lines[0], mx, y+5, 0); heavyHeading(lines[1], mx, y+9.3, 0) }
+      else heavyHeading(lines[0], mx, y+HDR_H/2+1.3, 0)
     }
     doc.setTextColor(0)
     return y + HDR_H
