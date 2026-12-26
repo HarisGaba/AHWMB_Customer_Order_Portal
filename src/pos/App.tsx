@@ -109,7 +109,7 @@ export default function App() {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" className="pointer-events-none">
-                <div className="flex aspect-square size-9 items-center justify-center overflow-hidden rounded-xl bg-sidebar-primary/15 ring-1 ring-sidebar-primary/40">
+                <div className="flex aspect-square size-9 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-sidebar-primary/40">
                   <img src="/brand/rashanmart-emblem.png" alt="RashanMart" className="size-full object-contain p-0.5" />
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
