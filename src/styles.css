@@ -3303,15 +3303,24 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .ios-install-arrow { font-size:54px; line-height:1; color:#f4c430; margin:6px 0 0; animation:ios-arrow-bounce 1s ease-in-out infinite; text-shadow:0 2px 8px rgba(0,0,0,.4); }
 @keyframes ios-arrow-bounce { 0%,100% { transform:translateY(0) } 50% { transform:translateY(10px) } }
 
-/* Daily Basket banner (public/images/daily-basket-banner.png): whole graphic visible on every screen,
+/* Brand banner (public/images/daily-basket-banner.png): whole graphic visible on every screen,
    never stretched or cut; the box follows the image's own shape. */
 .image-hero.image-hero--brand { aspect-ratio:auto !important; min-height:0 !important; height:auto; max-height:none; max-width:980px; background:#063b27; border-color:#0a5739; }
 .image-hero--brand .image-hero-banner { position:static !important; display:block; width:100%; height:auto; aspect-ratio:1420 / 942; object-fit:contain; background:#063b27; }
 @media (max-width:767px) { .image-hero.image-hero--brand { aspect-ratio:auto !important; border-radius:16px; } }
 .footer-managed { display:block; margin-top:4px; font-size:12px; opacity:.75; letter-spacing:.02em; }
-/* Header: gold Daily Basket logo with no background box, sitting straight on the header green */
-.header-logo { width:auto !important; height:58px !important; background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:0 !important; overflow:visible !important; }
+/* Header: RashanMart logo (green and orange) on a white rounded chip so it reads on the header green.
+   Wide screens show the full wordmark; phones show the cart emblem only. */
+.header-logo { width:auto !important; height:58px !important; background:#fff !important; border:0 !important; border-radius:14px !important; box-shadow:0 2px 10px rgba(0,0,0,.18) !important; padding:5px 10px !important; overflow:hidden !important; box-sizing:border-box; }
 .header-logo img { width:auto !important; height:100% !important; object-fit:contain !important; border-radius:0 !important; }
+.header-logo .header-logo-emblem { display:none; }
+@media (max-width: 720px) {
+  .header-logo { padding:5px 7px !important; }
+  .header-logo .header-logo-full { display:none; }
+  .header-logo .header-logo-emblem { display:block; }
+}
+/* The wordmark already shows the name, so the small RashanMart line beside it is hidden on wide screens. */
+@media (min-width: 721px) { .header-brand .header-eyebrow { display:none; } }
 
 /* Transfer History: item search, period filter and summary */
 .transfer-item-search { max-width:none; flex:2 1 280px; }

@@ -210,7 +210,7 @@ export function CustomerAccounts() {
   const term = search.trim().toLowerCase()
   const shown = customers.filter(c => `${c.name} ${c.phone} ${c.address}`.toLowerCase().includes(term))
   return <section className="panel report-panel">
-    <div className="report-heading"><div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading">Customer Report</h2><p className="panel-sub">Customer accounts — open an account to see its Bill Amount and Deposit Amount.</p></div><span className="report-count">{customers.length} customers</span></div>
+    <div className="report-heading"><div><p className="admin-eyebrow">RashanMart</p><h2 className="admin-heading">Customer Report</h2><p className="panel-sub">Customer accounts — open an account to see its Bill Amount and Deposit Amount.</p></div><span className="report-count">{customers.length} customers</span></div>
     <form className="acct-add" onSubmit={e => { e.preventDefault(); void addCustomer() }}>
       <input className="field-input" value={newCustomer.name} onChange={e => setNewCustomer({ ...newCustomer, name: e.target.value })} placeholder="New account: customer name" />
       <input className="field-input" value={newCustomer.phone} onChange={e => setNewCustomer({ ...newCustomer, phone: e.target.value })} placeholder="Contact number (optional)" />

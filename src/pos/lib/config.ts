@@ -1,7 +1,7 @@
 /** Shop details printed on receipts. Edit these to match your shop. */
 export const SHOP = {
-  name: "Daily Basket",
-  fullName: "Daily Basket - Your Everyday Grocery Partner",
+  name: "RashanMart",
+  fullName: "RashanMart - Quality Rashan, Har Ghar Tak.",
   tagline: "Point of Sale",
   address: "Jodia Bazaar, Karachi",
   phone: "+92 321 9229419",

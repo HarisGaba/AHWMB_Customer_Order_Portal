@@ -243,7 +243,7 @@ export function StockReport({ canEdit = true, canTransfer = true }: { canEdit?: 
 
   return <section className="panel report-panel">
     <div className="report-heading">
-      <div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading">Stock Report</h2><p className="panel-sub">Choose a godown to see its stock. Add or edit items, or send stock to another place.</p></div>
+      <div><p className="admin-eyebrow">RashanMart</p><h2 className="admin-heading">Stock Report</h2><p className="panel-sub">Choose a godown to see its stock. Add or edit items, or send stock to another place.</p></div>
       <div className="stock-heading-actions">
         <button type="button" className="btn-secondary stock-print-btn" onClick={() => printStockReport(location, atLocation.filter(r => r.saved && r.item.trim()))} disabled={loading}><Printer size={17} /> Print</button>
       </div>

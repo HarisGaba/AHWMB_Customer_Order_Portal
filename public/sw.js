@@ -1,8 +1,8 @@
-const CACHE_NAME = 'ahwmb-static-v7'
+const CACHE_NAME = 'ahwmb-static-v8'
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/logo.png',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png', '/icons/daily-basket-apple-180.png', '/apple-touch-icon.png', '/favicon.ico', '/brand/daily-basket-splash.png',
-  '/brand/daily-basket-logo-clear.png', '/brand/daily-basket-emblem-clear.png', '/images/ahwmb-hero.png', '/images/ahwmb-hero-desktop.png']
+  '/icons/apple-touch-icon.png', '/icons/rashanmart-apple-180.png', '/apple-touch-icon.png', '/favicon.ico', '/brand/rashanmart-splash.png',
+  '/brand/rashanmart-logo-notag.png', '/brand/rashanmart-emblem.png', '/images/ahwmb-hero.png', '/images/ahwmb-hero-desktop.png']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)))
@@ -39,7 +39,7 @@ self.addEventListener('push', event => {
   let data = {}
   try { data = event.data?.json() || {} } catch { data = { body: event.data?.text() } }
 
-  const title = data.title || 'Daily Basket — New Order'
+  const title = data.title || 'RashanMart — New Order'
   const options = {
     body: data.body || 'A new order has been received.',
     icon: '/icons/icon-192.png',

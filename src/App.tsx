@@ -162,8 +162,8 @@ const getInitials = (email: string) => {
 const buildCustomerConfirmation = (order: { order_ref: string; customer_name: string; rows: OrderRow[]; language: Language }) => {
   const date = new Intl.DateTimeFormat(order.language === 'ur' ? 'ur-PK' : 'en-PK', { dateStyle: 'medium' }).format(new Date())
   const items = order.rows.filter(row => row.itemName.trim()).map((row, index) => `${index + 1}. ${row.itemName.trim()} — ${row.quantityValue} ${row.unitType}`).join('\n')
-  if (order.language === 'ur') return `السلام علیکم! 🌿\n\nآپ کا آرڈر ڈیلی باسکٹ (Daily Basket) کو موصول ہو گیا ✅\n\n📋 *آرڈر نمبر: ${order.order_ref}*\n📅 تاریخ: ${date}\n\n*آپ کا آرڈر:*\n${items}\n\nدکاندار جلد آپ سے قیمت کنفرم کرے گا۔\n\n*Daily Basket*\nجوڑیا بازار، کراچی 🕌\n\n_آرڈر دینے کا شکریہ!_`
-  return `Assalamoalaikum! 🌿\n\nYour order with Daily Basket has been received ✅\n\n📋 *Order Reference: ${order.order_ref}*\n📅 Date: ${date}\n\n*Your Order:*\n${items}\n\nThe shopkeeper will review your order and contact you shortly to confirm pricing.\n\n*Daily Basket*\nYour Everyday Grocery Partner\nJodia Bazaar, Karachi 🕌\n\n_Thank you for your order!_`
+  if (order.language === 'ur') return `السلام علیکم! 🌿\n\nآپ کا آرڈر راشن مارٹ (RashanMart) کو موصول ہو گیا ✅\n\n📋 *آرڈر نمبر: ${order.order_ref}*\n📅 تاریخ: ${date}\n\n*آپ کا آرڈر:*\n${items}\n\nدکاندار جلد آپ سے قیمت کنفرم کرے گا۔\n\n*RashanMart*\nجوڑیا بازار، کراچی 🕌\n\n_آرڈر دینے کا شکریہ!_`
+  return `Assalamoalaikum! 🌿\n\nYour order with RashanMart has been received ✅\n\n📋 *Order Reference: ${order.order_ref}*\n📅 Date: ${date}\n\n*Your Order:*\n${items}\n\nThe shopkeeper will review your order and contact you shortly to confirm pricing.\n\n*RashanMart*\nQuality Rashan, Har Ghar Tak.\nJodia Bazaar, Karachi 🕌\n\n_Thank you for your order!_`
 }
 
 // ─── Unit Options ─────────────────────────────────────────────────────────────
@@ -243,7 +243,7 @@ const formatDateShort = (value: string | Date) =>
   }).format(new Date(value))
 
 const buildAdminWhatsAppLink = (order: OrderRecord) => {
-  const message = `*Daily Basket Order ${orderLabel(order)}*\nCustomer: ${order.customer_name}\nAddress: ${order.customer_address}\nDate: ${formatDateShort(order.created_at)}\n\nItems:\n${order.items.map((item, index) => `${index + 1}. ${item.name} - ${item.quantity_value} ${item.unit_type} x Rs.${item.unit_price} = Rs.${item.total}`).join('\n')}\n\n*Grand Total: Rs.${order.grand_total.toLocaleString('en-PK')}*\n\n_Sent from Daily Basket Customer Order Portal_`
+  const message = `*RashanMart Order ${orderLabel(order)}*\nCustomer: ${order.customer_name}\nAddress: ${order.customer_address}\nDate: ${formatDateShort(order.created_at)}\n\nItems:\n${order.items.map((item, index) => `${index + 1}. ${item.name} - ${item.quantity_value} ${item.unit_type} x Rs.${item.unit_price} = Rs.${item.total}`).join('\n')}\n\n*Grand Total: Rs.${order.grand_total.toLocaleString('en-PK')}*\n\n_Sent from RashanMart Customer Order Portal_`
   return `https://wa.me/?text=${encodeURIComponent(message)}`
 }
 
@@ -389,7 +389,7 @@ const safeItems = (items: unknown): OrderItem[] => {
 // ─── Copy / i18n ──────────────────────────────────────────────────────────────
 const copy = {
   en: {
-    brand: 'Customer Order Portal', company: 'Your Everyday Grocery Partner',
+    brand: 'Customer Order Portal', company: 'Quality Rashan, Har Ghar Tak.',
     easy: 'Easy Order', switch: 'اردو',
     login: 'Login', logout: 'Logout',
     welcome: 'Place Your Order', subtitle: 'Send your grocery order to the shopkeeper in a few simple steps.',
@@ -421,7 +421,7 @@ const copy = {
     grand: 'Grand Total', status: 'Status', created: 'Date',
     customerLabel: 'Customer', delivery: 'Address', itemCount: 'items',
     openLocation: 'Open map',
-    successHint: 'Thank you for ordering with Daily Basket!',
+    successHint: 'Thank you for ordering with RashanMart!',
     errors: {
       name: 'Please enter your name.',
       phone: 'Enter a valid Pakistani mobile number (03xx-xxxxxxx).',
@@ -434,13 +434,13 @@ const copy = {
       save: 'Invoice could not be saved.',
     },
     confirm: 'Clear the entire order?',
-    whatsapp: 'DAILY BASKET CUSTOMER ORDER',
+    whatsapp: 'RASHANMART CUSTOMER ORDER',
     pdfName: 'ahwmb-sales-invoice',
-    footer: 'Daily Basket Customer Order Portal',
+    footer: 'RashanMart Customer Order Portal',
     cash: 'Cash on Delivery',
   },
   ur: {
-    brand: 'کسٹمر آرڈر پورٹل', company: 'آپ کا روزانہ گروسری پارٹنر',
+    brand: 'کسٹمر آرڈر پورٹل', company: 'معیاری راشن، ہر گھر تک',
     easy: 'آسان آرڈر', switch: 'English',
     login: 'لاگ ان', logout: 'لاگ آؤٹ',
     welcome: 'اپنا آرڈر بھیجیں', subtitle: 'چند آسان مراحل میں اپنا سامان دکاندار کو بھیجیں۔',
@@ -485,9 +485,9 @@ const copy = {
       save: 'رسید محفوظ نہیں ہو سکی۔',
     },
     confirm: 'کیا پورا آرڈر صاف کریں؟',
-    whatsapp: 'Daily Basket کسٹمر آرڈر',
+    whatsapp: 'RashanMart کسٹمر آرڈر',
     pdfName: 'ahwmb-sales-invoice',
-    footer: 'Daily Basket کسٹمر آرڈر پورٹل',
+    footer: 'RashanMart کسٹمر آرڈر پورٹل',
     cash: 'نقد ادائیگی',
   },
 } as const
@@ -1259,10 +1259,11 @@ function PortalHeader({
     <header className="app-header">
       <div className="header-brand">
         <div className="header-logo">
-          <img src="/brand/daily-basket-emblem-clear.png" alt="Daily Basket" />
+          <img className="header-logo-full" src="/brand/rashanmart-logo-notag.png" alt="RashanMart" />
+          <img className="header-logo-emblem" src="/brand/rashanmart-emblem.png" alt="RashanMart" />
         </div>
         <div className="header-brand-text">
-          <p className="header-eyebrow">Daily Basket</p>
+          <p className="header-eyebrow">RashanMart</p>
           <h1 className="header-title">{t.brand}</h1>
           <span className="header-sub">{t.company}</span>
         </div>
@@ -1311,7 +1312,7 @@ function SuccessModal({ reference, language, onClose, details = [] }: {
         <p className="modal-hint">{language === 'ur' ? 'دکاندار قیمت اور ترسیل کی تصدیق کے لیے آپ سے رابطہ کرے گا۔' : 'The shopkeeper will contact you to confirm prices and delivery.'}</p>
         {/* Free wa.me link: opens WhatsApp to the shop with the full order already typed; press Send. */}
         <a className="btn-submit" target="_blank" rel="noopener noreferrer"
-          href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(['Assalam o Alaikum Daily Basket,', '', `New order submitted: ${reference}`, ...details].join(String.fromCharCode(10)))}`}>
+          href={`https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(['Assalam o Alaikum RashanMart,', '', `New order submitted: ${reference}`, ...details].join(String.fromCharCode(10)))}`}>
           {language === 'ur' ? 'واٹس ایپ پر رابطہ کریں' : 'Contact on WhatsApp'}
         </a>
         <div className="modal-actions">
@@ -1571,10 +1572,10 @@ function CustomerPage({
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}
 
       <div className={`page-wrap ${showStickyTotal ? 'page-wrap--sticky-total' : ''}`}>
-        <section className="image-hero" aria-label="Daily Basket premium products">
+        <section className="image-hero" aria-label="RashanMart premium products">
           <picture>
             <source media="(min-width: 768px)" srcSet="/images/ahwmb-hero-desktop.png" />
-            <img src="/images/ahwmb-hero.png" alt="Daily Basket premium rice, pulses and spices delivery" />
+            <img src="/images/ahwmb-hero.png" alt="RashanMart premium rice, pulses and spices delivery" />
           </picture>
           <div className="image-hero-shade" aria-hidden="true" />
           <div className="image-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -1951,7 +1952,7 @@ function CustomerPage({
         {draft.savedNotice && <p className="draft-saved-notice">✓ {isRtl ? 'مسودہ محفوظ ہے' : 'Draft auto-saved'}</p>}
 
         <footer className="page-footer">
-          <div><strong>Daily Basket</strong><span>{isRtl ? 'آپ کا روزانہ گروسری پارٹنر' : 'Your Everyday Grocery Partner'}</span><small className="footer-managed">Managed by Adam Haji Wali Muhammad and Brothers</small></div>
+          <div><strong>RashanMart</strong><span>{isRtl ? 'معیاری راشن، ہر گھر تک' : 'Quality Rashan, Har Ghar Tak.'}</span><small className="footer-managed">Managed by Adam Haji Wali Muhammad and Brothers</small></div>
           <div><span>For any queries or questions, please contact us</span><strong className="footer-phone">+92 321 9229419</strong></div>
         </footer>
       </div>
@@ -1960,7 +1961,7 @@ function CustomerPage({
       {cartPrompt && <div className="modal-backdrop" role="dialog" aria-modal="true"><div className="modal-box cart-prompt"><div className="modal-check"><ShoppingBag size={32} /></div><h2 className="modal-title">Check Your Items in the Cart</h2><p className="modal-hint">Review quantities and details before placing your order.</p><div className="modal-actions"><button className="btn-modal-close" type="button" onClick={() => setCartPrompt(false)}>Continue Shopping</button><button className="btn-submit cart-prompt-btn" type="button" onClick={() => { setCartPrompt(false); setCartOpen(true) }}>Open Cart</button></div></div></div>}
 
       {cartOpen && <aside className="cart-drawer" aria-label="Shopping cart">
-        <div className="cart-drawer-head"><div><p className="admin-eyebrow">Daily Basket</p><h2>Shopping Cart</h2></div><button type="button" className="icon-btn" onClick={() => setCartOpen(false)} aria-label="Close cart"><X size={22} /></button></div>
+        <div className="cart-drawer-head"><div><p className="admin-eyebrow">RashanMart</p><h2>Shopping Cart</h2></div><button type="button" className="icon-btn" onClick={() => setCartOpen(false)} aria-label="Close cart"><X size={22} /></button></div>
         <div className="cart-drawer-body">
           {filledRows.length === 0 ? <p className="account-empty">Your cart is empty.</p> : filledRows.map(row => <div className="cart-item" key={row.id}><div><strong>{row.itemName}</strong><div className="cart-item-controls"><input type="number" min="0" step="any" value={row.quantityValue} onChange={e => updateRow(row.id, 'quantityValue', e.target.value)} aria-label={`Quantity for ${row.itemName}`} /><select value={row.unitType} onChange={e => updateRow(row.id, 'unitType', e.target.value as UnitType)} aria-label={`Unit for ${row.itemName}`}><option value="NONE" disabled>Select Unit</option>{UNIT_OPTIONS.filter(option => option.value !== 'NONE').map(option => <option key={option.value} value={option.value}>{option.en}</option>)}</select></div></div><button type="button" className="cart-remove" aria-label={`Remove ${row.itemName}`} onClick={() => setRows(current => current.filter(item => item.id !== row.id))}><Trash2 size={17} /></button></div>)}
           {Object.entries(errors).map(([field, error]) => error && <p key={field} role="alert" className="field-error">{error}</p>)}
@@ -2565,7 +2566,7 @@ export function DailyReports({ language, onBack, showOrdersButton = true }: { la
     const { blob, filename } = await createPdf()
     const file = new File([blob], filename, { type: 'application/pdf' })
     if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-      try { await navigator.share({ title: 'Daily Basket Expense Ledger', files: [file] }) }
+      try { await navigator.share({ title: 'RashanMart Expense Ledger', files: [file] }) }
       catch (error) {
         const name = (error as DOMException)?.name
         if (name === 'AbortError') return // user closed the share sheet
@@ -2586,7 +2587,7 @@ export function DailyReports({ language, onBack, showOrdersButton = true }: { la
       {/* Header */}
       <div className="daily-report-head">
         <div>
-          <p className="admin-eyebrow">Daily Basket</p>
+          <p className="admin-eyebrow">RashanMart</p>
           <h2 className="admin-heading">{isRtl ? 'دکان روزانہ اخراجات لیجر' : 'Dukan Daily Expense Ledger'}</h2>
           <p className="panel-sub">{isRtl ? 'روزانہ دکان کے اخراجات، بلز، اور ادائیگیاں ریکارڈ کریں' : 'Record daily shop expenses, bills, staff kharchi & vendor payments.'}</p>
         </div>
@@ -2724,7 +2725,7 @@ function CustomerReportV2() {
     try { localStorage.setItem('ahwmb-saved-customers', JSON.stringify(next)) } catch { /* storage unavailable */ }
     setQuery(customer.name); setSelectedName(customer.name); setDraft({ name: '', phone: '', address: '' }); setFormOpen(false); setMessage('Customer added successfully.'); setSaving(false)
   }
-  return <section className="panel report-panel"><div className="report-heading"><div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading">Customer Report</h2><p className="panel-sub">Search saved customers and open their account ledger.</p></div><button type="button" className="btn-submit report-add" onClick={() => { setDraft({ name: '', phone: '', address: '' }); setMessage(''); setFormOpen(true) }}><Plus size={17} /> Add Customer</button></div>{message && <p className="form-message">{message}</p>}<div className="account-search-wrap"><input className="report-search account-search" value={query} onChange={event => { setQuery(event.target.value); setSelectedName('') }} placeholder="Search customer name, e.g. Ahmed Store" />{query && !selectedName && matches.length > 0 && <div className="customer-suggestions report-suggestions">{matches.map(item => <button type="button" key={item.name} onClick={() => { setSelectedName(item.name); setQuery(item.name) }}><strong>{item.name}</strong><small>{item.address}</small></button>)}</div>}</div>{selected ? <div className="ledger-card ledger-card--top"><div className="report-heading"><div><p className="admin-eyebrow">CUSTOMER ACCOUNT</p><h3 className="panel-title">{selected.name}</h3><p className="panel-sub">{selected.phone || 'No contact saved'} · {selected.address}</p></div><button type="button" className="btn-secondary" onClick={() => { setSelectedName(''); setQuery('') }}>Close</button></div><div className="account-empty"><UserRound size={36} /><p>Customer account selected. Existing ledger entries remain available in the Customer Report workflow.</p></div></div> : <div className="account-empty"><UserRound size={42} /><p>Search and select a customer to open the account.</p></div>}{formOpen && <div className="modal-backdrop" role="dialog" aria-modal="true"><div className="modal-box admin-entry-modal"><h2 className="modal-title">Add Customer</h2><label className="field"><span className="field-label">Customer name *</span><input className="field-input" value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} autoFocus /></label><label className="field"><span className="field-label">Phone number</span><input className="field-input" value={draft.phone} onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label><label className="field"><span className="field-label">Address</span><textarea className="field-textarea" value={draft.address} onChange={event => setDraft({ ...draft, address: event.target.value })} rows={3} /></label><div className="modal-actions"><button type="button" className="btn-secondary" onClick={() => setFormOpen(false)}>Cancel</button><button type="button" className="btn-submit" onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save Customer'}</button></div></div></div>}</section>
+  return <section className="panel report-panel"><div className="report-heading"><div><p className="admin-eyebrow">RashanMart</p><h2 className="admin-heading">Customer Report</h2><p className="panel-sub">Search saved customers and open their account ledger.</p></div><button type="button" className="btn-submit report-add" onClick={() => { setDraft({ name: '', phone: '', address: '' }); setMessage(''); setFormOpen(true) }}><Plus size={17} /> Add Customer</button></div>{message && <p className="form-message">{message}</p>}<div className="account-search-wrap"><input className="report-search account-search" value={query} onChange={event => { setQuery(event.target.value); setSelectedName('') }} placeholder="Search customer name, e.g. Ahmed Store" />{query && !selectedName && matches.length > 0 && <div className="customer-suggestions report-suggestions">{matches.map(item => <button type="button" key={item.name} onClick={() => { setSelectedName(item.name); setQuery(item.name) }}><strong>{item.name}</strong><small>{item.address}</small></button>)}</div>}</div>{selected ? <div className="ledger-card ledger-card--top"><div className="report-heading"><div><p className="admin-eyebrow">CUSTOMER ACCOUNT</p><h3 className="panel-title">{selected.name}</h3><p className="panel-sub">{selected.phone || 'No contact saved'} · {selected.address}</p></div><button type="button" className="btn-secondary" onClick={() => { setSelectedName(''); setQuery('') }}>Close</button></div><div className="account-empty"><UserRound size={36} /><p>Customer account selected. Existing ledger entries remain available in the Customer Report workflow.</p></div></div> : <div className="account-empty"><UserRound size={42} /><p>Search and select a customer to open the account.</p></div>}{formOpen && <div className="modal-backdrop" role="dialog" aria-modal="true"><div className="modal-box admin-entry-modal"><h2 className="modal-title">Add Customer</h2><label className="field"><span className="field-label">Customer name *</span><input className="field-input" value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} autoFocus /></label><label className="field"><span className="field-label">Phone number</span><input className="field-input" value={draft.phone} onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label><label className="field"><span className="field-label">Address</span><textarea className="field-textarea" value={draft.address} onChange={event => setDraft({ ...draft, address: event.target.value })} rows={3} /></label><div className="modal-actions"><button type="button" className="btn-secondary" onClick={() => setFormOpen(false)}>Cancel</button><button type="button" className="btn-submit" onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save Customer'}</button></div></div></div>}</section>
 }
 
 export function AdminAddCustomer({ language }: { language: Language }) {
@@ -2882,7 +2883,7 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
   }
 
   return <section className="panel report-panel products-panel">
-    <div className="report-heading"><div><p className="admin-eyebrow">Daily Basket</p><h2 className="admin-heading">Products</h2><p className="panel-sub">Add, edit or delete products in the shared customer and admin product menu.</p></div><span className="report-count">{runtimeCatalog.length} products</span></div>
+    <div className="report-heading"><div><p className="admin-eyebrow">RashanMart</p><h2 className="admin-heading">Products</h2><p className="panel-sub">Add, edit or delete products in the shared customer and admin product menu.</p></div><span className="report-count">{runtimeCatalog.length} products</span></div>
     <div className="report-form product-form"><input className="field-input" value={name} onChange={e => setName(e.target.value)} placeholder="Product name" /><select className="field-input" value={category} onChange={e => setCategory(e.target.value)}>{visibleCategories.map(value => <option key={value}>{value}</option>)}</select><button type="button" className="btn-submit report-add" onClick={() => void addProduct()} disabled={saving}><Plus size={17} /> {saving ? 'Saving...' : 'Add Product'}</button></div>
     {message && <p className="form-message" role="status">{message}</p>}
     <input className="report-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products..." />
@@ -3168,7 +3169,7 @@ function AdminPage({
     const file = new File([pdf.blob], pdf.name, { type: 'application/pdf' })
     if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
       try {
-        await navigator.share({ title: 'Daily Basket Invoice', files: [file] })
+        await navigator.share({ title: 'RashanMart Invoice', files: [file] })
       } catch (err) {
         if ((err as DOMException)?.name !== 'AbortError') addToast('PDF is ready. Tap Share PDF again to open sharing.', 'info')
       }
@@ -3322,7 +3323,7 @@ function AdminPage({
       { view: 'add-customer', label: isRtl ? 'گاہک شامل کریں' : 'Add Customer' },
     ]
     // Stock, customers, catalog and users live in the POS / Admin System (/pos).
-    return <main className={`app-shell admin-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}><PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} />{can(access, 'orders') && <PushBanner language={language} adminEmail={adminEmail} onToast={addToast} />}<ToastContainer toasts={toasts} dismiss={dismiss} /><div className="admin-wrap"><section className="admin-home-screen"><p className="admin-eyebrow">Daily Basket</p><h1 className="admin-heading">{t.adminTitle}</h1>
+    return <main className={`app-shell admin-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}><PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} />{can(access, 'orders') && <PushBanner language={language} adminEmail={adminEmail} onToast={addToast} />}<ToastContainer toasts={toasts} dismiss={dismiss} /><div className="admin-wrap"><section className="admin-home-screen"><p className="admin-eyebrow">RashanMart</p><h1 className="admin-heading">{t.adminTitle}</h1>
       {access && !access.admin && access.name && <p className="panel-sub">{isRtl ? 'خوش آمدید' : 'Welcome'}, {access.name}</p>}
       {tiles.filter(tile => allowed(tile.view)).map(tile => <a key={tile.view} href={`/admin?view=${tile.view}`} className={`admin-home-btn${tile.primary ? ' admin-home-btn--primary' : ''}`} onClick={e => { if (!plainClick(e)) return; e.preventDefault(); setAdminView(tile.view) }}>{tile.label}</a>)}
       {access?.admin && <><a href="/admin?view=users" className="admin-home-btn admin-home-btn--users" onClick={e => { if (!plainClick(e)) return; e.preventDefault(); setAdminView('users') }}>{isRtl ? 'صارفین' : 'Users'}</a>
@@ -3349,7 +3350,7 @@ function AdminPage({
         {/* Topbar */}
         <div className="admin-topbar">
           <div>
-            <p className="admin-eyebrow">Daily Basket</p>
+            <p className="admin-eyebrow">RashanMart</p>
             <h2 className="admin-heading">{t.adminTitle}</h2>
           </div>
           <div className="admin-top-actions">
@@ -3761,11 +3762,11 @@ function AdminPage({
                     const received = customerWhatsApp(selected.customer_phone, [
                       `Assalam o Alaikum ${selected.customer_name.trim()},`,
                       '',
-                      `Your order ${ref} has been submitted to Daily Basket.`,
+                      `Your order ${ref} has been submitted to RashanMart.`,
                       'We will contact you soon to confirm prices and delivery.',
                       '',
                       'Thank you for ordering.',
-                      'Daily Basket - WhatsApp / Call: 0321 9229419',
+                      'RashanMart - WhatsApp / Call: 0321 9229419',
                     ].join(NL))
                     const confirm = customerWhatsApp(selected.customer_phone, [
                       `Assalam o Alaikum ${selected.customer_name.trim()},`,
@@ -3794,7 +3795,7 @@ function AdminPage({
                       '3) Please share your LIVE LOCATION in this chat',
                       '(tap the attach / + button, then Location, then Share live location) so we can deliver to the right place.',
                       '',
-                      'Daily Basket - WhatsApp / Call: 0321 9229419',
+                      'RashanMart - WhatsApp / Call: 0321 9229419',
                     ].join(NL))
                     if (!received) return <p className="form-message">No valid mobile number on this order, so WhatsApp messages can't be sent. Fix it with Edit Customer Info.</p>
                     return <div className="order-wa-actions">
@@ -3923,7 +3924,7 @@ function AdminCreateOrder({
 
       <div className="daily-report-head">
         <div>
-          <p className="admin-eyebrow">Daily Basket</p>
+          <p className="admin-eyebrow">RashanMart</p>
           <h2 className="admin-heading">{isRtl ? 'نیا آرڈر بنائیں' : 'Create Order'}</h2>
           <p className="panel-sub">{isRtl ? 'نیا آرڈر براہ راست ریٹ کے ساتھ بنائیں۔' : 'Create a new order with item rates. It will appear in the Orders dashboard immediately.'}</p>
         </div>
