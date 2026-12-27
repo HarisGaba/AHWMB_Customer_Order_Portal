@@ -3374,3 +3374,8 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .btn-submit svg, .btn-print svg, .btn-install svg, .sticky-cart-button svg { color:#ffffff !important; }
 .btn-submit { box-shadow:0 5px 0 #b34f00, 0 10px 26px rgba(242,110,3,.28) !important; }
 .btn-submit:hover, .btn-print:hover { background:#f7892e !important; }
+
+/* Sub-line under the tagline: "Rice · Pulses · Spices" (one line, never wraps; hidden with the tagline on tiny phones). */
+.header-sub2 { display:block; margin-top:2px; font-size:clamp(10.5px, 1.6vw, 12.5px); font-weight:800; line-height:1.2; letter-spacing:.06em; color:#124019; opacity:.78; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rtl-mode .header-sub2 { letter-spacing:0; font-family:var(--font-urdu); }
+@media (max-width: 400px) { .header-sub2 { display:none; } }

@@ -1266,6 +1266,7 @@ function PortalHeader({
           <p className="header-eyebrow">RashanMart</p>
           <h1 className="header-title">{t.brand}</h1>
           <span className="header-sub">{t.company}</span>
+          <span className="header-sub2">{language === 'ur' ? 'چاول · دالیں · مصالحے' : 'Rice · Pulses · Spices'}</span>
         </div>
       </div>
       <div className="header-actions">

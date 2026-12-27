@@ -59,7 +59,7 @@
       .splash-inner { width: 100%; height: 100%; box-sizing: border-box; padding: 4vmin; display: flex; align-items: center; justify-content: center; }
       .splash-logo {
         display: block; width: auto; height: auto;
-        max-width: min(88vw, 760px); max-height: 70vh; object-fit: contain;
+        max-width: min(88vw, 760px); max-height: 62vh; object-fit: contain;
         opacity: 0;
         animation: splash-in 400ms ease-out forwards, splash-breathe 2.4s ease-in-out 400ms infinite;
       }
@@ -72,12 +72,23 @@
         50% { opacity: 1; transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(240,124,26,.35)); }
       }
       @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; opacity: 1; } }
+      .splash-stack { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+      /* Sub-line under the logo's tagline "Quality Rashan, Har Ghar Tak." */
+      .splash-sub {
+        margin: -2.2vmin 0 0 13.4%; /* centred under the tagline, which sits right of the logo centre */ font: 800 clamp(14px, 2.6vw, 22px)/1.2 system-ui, 'Segoe UI', Arial, sans-serif;
+        letter-spacing: .08em; color: #124019; white-space: nowrap; opacity: 0;
+        animation: splash-in 400ms ease-out 150ms forwards;
+      }
+      @media (prefers-reduced-motion: reduce) { .splash-sub { animation: none; opacity: 1; } }
     </style>
   </head>
   <body>
     <div id="ahwmb-splash">
       <div class="splash-inner">
+        <div class="splash-stack">
         <img class="splash-logo" src="/brand/rashanmart-splash.png" width="1416" height="582" alt="RashanMart - Quality Rashan, Har Ghar Tak. Direct from Jodia Bazar, wholesale rates for your home: rice, pulses, spices, flour, oil. Premium quality, wholesale rates, home delivery." />
+          <p class="splash-sub">Rice · Pulses · Spices</p>
+        </div>
       </div>
     </div>
     <div id="root"></div>
