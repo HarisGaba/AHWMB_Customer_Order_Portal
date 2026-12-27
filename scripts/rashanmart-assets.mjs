@@ -42,6 +42,17 @@ png(mark, 'public/brand/rashanmart-logo-notag.png')
 const leafy = (r, g, b, sat) => g > r * 1.12 && g > 115 && sat > 0.38
 const emblem = cutout(28, 26, 228, 236, 2, (x, y, r, g, b, sat) => (x >= 158 && y <= 141 && !leafy(r, g, b, sat)) || (x >= 214 && y >= 140) || (y >= 240 && r > g + 30) || y >= 260)
 png(emblem, 'public/brand/rashanmart-emblem.png')
+// Thermal receipt mark: the same cart + leaves in solid black on white (thermal printers are black-only),
+// hard edges so it prints crisp. No name text: the receipt shows the mark only.
+{
+  const c = createCanvas(emblem.width, emblem.height), g = c.getContext('2d')
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height)
+  const t = createCanvas(emblem.width, emblem.height), tg = t.getContext('2d'); tg.drawImage(emblem, 0, 0)
+  const im = tg.getImageData(0, 0, t.width, t.height), d = im.data
+  for (let i = 0; i < d.length; i += 4) { const on = d[i + 3] > 110; d[i] = d[i + 1] = d[i + 2] = on ? 0 : 255; d[i + 3] = 255 }
+  g.putImageData(im, 0, 0)
+  png(c, 'public/brand/rashanmart-receipt-mark.png')
+}
 
 // Loading screen: the full logo on the cream loader page.
 {

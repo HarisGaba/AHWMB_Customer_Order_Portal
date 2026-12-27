@@ -27,7 +27,9 @@ export type PrintOptions = {
 export function openPrintTab(): Window | null { return null }
 
 export function printDocument(html: string, _preparedTab?: Window | null, options: PrintOptions = {}) {
-  if (!isMobileDevice() && options.format === 'receipt') return void printReceiptPdf(html, options)
+  // Desktop receipts print the receipt page straight from a hidden frame. (They used to go through a PDF shown in
+  // the browser's PDF viewer first; when that viewer did not open or print, e.g. Chrome set to download PDFs,
+  // nothing happened.) The receipt has @page margin 0, so Chrome adds no date/URL header or footer.
   if (!isMobileDevice()) return printInHiddenFrame(html, options)
   showMobilePreview(html, options)
 }
@@ -98,6 +100,8 @@ export async function printPdfBlob(blob: Blob, filename = 'document.pdf') {
 }
 
 function printInHiddenFrame(html: string, options: PrintOptions = {}) {
+  // If printing from the hidden frame fails, show the document in the page with Print / Save PDF buttons instead.
+  const fallback = () => { frame.remove(); showMobilePreview(html, options) }
   const frame = document.createElement('iframe')
   frame.setAttribute('aria-hidden', 'true')
   frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${options.format === 'receipt' ? Math.ceil(RECEIPT_WIDTH_PX) : 794}px;height:1px;border:0;opacity:0`
@@ -108,12 +112,12 @@ function printInHiddenFrame(html: string, options: PrintOptions = {}) {
     const go = () => {
       if (printed) return
       if (options.format === 'receipt' && frame.contentDocument) prepareReceiptPage(frame.contentDocument)
-      printed = true; win?.focus(); win?.print(); setTimeout(() => frame.remove(), 60_000)
+      printed = true
+      if (!win) return fallback()
+      try { win.focus(); win.print() } catch { return fallback() }
+      setTimeout(() => frame.remove(), 60_000)
     }
-    void frameReady(frame.contentDocument).then(go).catch(error => {
-      frame.remove()
-      window.alert(`Receipt could not be prepared: ${error instanceof Error ? error.message : 'Please retry printing.'} Your saved data is unchanged.`)
-    })
+    void frameReady(frame.contentDocument).then(go).catch(() => fallback())
   }
   document.body.appendChild(frame)
 }
@@ -200,11 +204,11 @@ async function shareOrDownload(blob: Blob, filename: string) {
 
 const PREVIEW_CSS = `
   .ahw-print-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; background: #e5e7eb; }
-  .ahw-print-bar { display: flex; gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: #073d25; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  .ahw-print-bar { display: flex; gap: 8px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: #124019; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
   .ahw-print-bar button { flex: 1; min-width: 0; padding: 0 6px; min-height: 46px; border: 0; border-radius: 10px; font: 700 15px/1.1 Arial, sans-serif; cursor: pointer; }
-  .ahw-print-bar .share { flex: 2; background: #e4aa2a; color: #073d25; }
+  .ahw-print-bar .share { flex: 2; background: #f26e03; color: #fff; }
   .ahw-print-bar .share:disabled { opacity: .65; }
-  .ahw-print-bar .print { background: #fff; color: #073d25; }
+  .ahw-print-bar .print { background: #fff; color: #124019; }
   .ahw-print-bar .close { flex: .8; background: rgba(255,255,255,.14); color: #fff; }
   .ahw-print-hint { margin: 0; padding: 7px 12px; background: #fffbeb; color: #854d0e; font: 600 13px/1.4 Arial, sans-serif; }
   .ahw-print-overlay iframe { flex: 1; width: 100%; border: 0; background: #fff; }
