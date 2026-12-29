@@ -2961,8 +2961,19 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .btn-submit svg, .btn-print svg, .btn-install svg, .sticky-cart-button svg { color:#ffffff !important; }
 .btn-submit { box-shadow:0 5px 0 #b34f00, 0 10px 26px rgba(242,110,3,.28) !important; }
 .btn-submit:hover, .btn-print:hover { background:#f7892e !important; }
-.header-sub2 { display:block; margin-top:2px; font-size:clamp(10.5px, 1.6vw, 12.5px); font-weight:800; line-height:1.2; letter-spacing:.06em; color:#124019; opacity:.78; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.rtl-mode .header-sub2 { letter-spacing:0; font-family:var(--font-urdu); }
-@media (max-width: 400px) { .header-sub2 { display:none; } }
+.rm-strip { display:inline-flex; flex-direction:column; align-items:stretch; max-width:100%; margin-top:4px; line-height:1.2; }
+.rm-strip-main { display:flex; align-items:center; gap:.6em; white-space:nowrap; font-weight:900; font-size:clamp(9.5px, 2.7vw, 12.5px); letter-spacing:.1em; }
+.rm-strip-rule { flex:1 1 auto; min-width:14px; height:0; border-top:1.5px solid #c9962a; box-shadow:0 2px 0 -0.5px #f3e3b5; }
+.rm-strip-sub { display:block; margin-top:2px; text-align:center; white-space:nowrap; font-weight:700; font-size:clamp(8.5px, 2.35vw, 11px); letter-spacing:.03em; }
+.rm-strip--light .rm-strip-main { color:#124019; }
+.rm-strip--light .rm-strip-sub { color:#b35a00; }
+.rm-strip--dark { background:#0d3013; border-top:2px solid #c9962a; border-bottom:2px solid #c9962a; padding:.55em 1.1em .6em; }
+.rm-strip--dark .rm-strip-main { color:#f6e7b8; }
+.rm-strip--dark .rm-strip-rule { border-top-color:#e4b94e; box-shadow:none; }
+.rm-strip--dark .rm-strip-sub { color:#e4b94e; }
+.rtl-mode .rm-strip-main, .rtl-mode .rm-strip-sub { letter-spacing:0; font-family:var(--font-urdu); font-weight:700; line-height:1.55; }
+.rtl-mode .rm-strip-main { font-size:clamp(11.5px, 3.1vw, 14px); }
+.rtl-mode .rm-strip-sub { font-size:clamp(10.5px, 2.8vw, 12.5px); }
+@media (max-width: 420px) { .rm-strip-rule { display:none; } .rm-strip-main { letter-spacing:.06em; justify-content:center; } }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }

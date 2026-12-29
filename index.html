@@ -73,13 +73,18 @@
       }
       @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; opacity: 1; } }
       .splash-stack { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
-      /* Sub-line under the logo's tagline "Quality Rashan, Har Ghar Tak." */
-      .splash-sub {
-        margin: -2.2vmin 0 0 13.4%; /* centred under the tagline, which sits right of the logo centre */ font: 800 clamp(14px, 2.6vw, 22px)/1.2 system-ui, 'Segoe UI', Arial, sans-serif;
-        letter-spacing: .08em; color: #124019; white-space: nowrap; opacity: 0;
+      /* RashanMart banner strip under the logo: forest-green band, cream/gold text, gold rules. Scales, never wraps. */
+      .splash-strip {
+        box-sizing: border-box; width: min(88vw, 640px); margin-top: 1.5vmin; padding: 1.4vmin 3vmin 1.5vmin;
+        background: #0d3013; border-top: 2px solid #c9962a; border-bottom: 2px solid #c9962a;
+        font-family: system-ui, 'Segoe UI', Arial, sans-serif; text-align: center; opacity: 0;
         animation: splash-in 400ms ease-out 150ms forwards;
       }
-      @media (prefers-reduced-motion: reduce) { .splash-sub { animation: none; opacity: 1; } }
+      .splash-strip-main { display: flex; align-items: center; gap: .7em; white-space: nowrap; color: #f6e7b8; font-weight: 900; font-size: clamp(11px, 3.3vw, 21px); letter-spacing: .12em; }
+      .splash-strip-main i { flex: 1 1 auto; min-width: 12px; border-top: 1.5px solid #e4b94e; }
+      .splash-strip-sub { margin-top: .5vmin; white-space: nowrap; color: #e4b94e; font-weight: 700; font-size: clamp(9.5px, 2.6vw, 15px); letter-spacing: .04em; }
+      @media (max-width: 420px) { .splash-strip-main i { display: none; } .splash-strip-main { justify-content: center; letter-spacing: .07em; } }
+      @media (prefers-reduced-motion: reduce) { .splash-strip { animation: none; opacity: 1; } }
     </style>
   </head>
   <body>
@@ -87,7 +92,10 @@
       <div class="splash-inner">
         <div class="splash-stack">
         <img class="splash-logo" src="/brand/rashanmart-splash.png" width="1416" height="582" alt="RashanMart - Quality Rashan, Har Ghar Tak. Direct from Jodia Bazar, wholesale rates for your home: rice, pulses, spices, flour, oil. Premium quality, wholesale rates, home delivery." />
-          <p class="splash-sub">Rice · Pulses · Spices</p>
+          <div class="splash-strip">
+            <div class="splash-strip-main"><i></i><span>RICE • PULSES • SPICES • FLOUR • OIL</span><i></i></div>
+            <div class="splash-strip-sub">• Premium Quality • Wholesale Rates • Home Delivery •</div>
+          </div>
         </div>
       </div>
     </div>
