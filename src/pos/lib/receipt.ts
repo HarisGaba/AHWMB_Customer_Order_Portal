@@ -1,7 +1,7 @@
 import { format } from "date-fns"
 import { SHOP } from "@/lib/config"
 import { printDocument } from "../../lib/print"
-import { fmt, fmtKg, remainingBalance, totalWeight, type Sale } from "@/lib/store"
+import { fmt, fmtKg, receiptSummary, totalWeight, type Sale } from "@/lib/store"
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)
 
@@ -12,7 +12,8 @@ export function receiptHtml(sale: Sale) {
   const lines = (Array.isArray(sale.lines) ? sale.lines : []).map((l) => ({ ...l, name: String(l?.name ?? ""), nameUr: l?.nameUr ?? "", qty: Number(l?.qty) || 0, rate: Number(l?.rate) || 0 }))
   const total = Number(sale.total) || 0
   const safeSale = { ...sale, lines, total } as Sale
-  const balance = Number(remainingBalance(safeSale)) || 0
+  // Previous balance (old dues) + this sale = Total Amount; Balance = Total Amount - Paid.
+  const { previous, totalDue, paid, balance } = receiptSummary(safeSale)
   const payment = String(sale.payment ?? "cash").toUpperCase()
   const mark = new URL(SHOP.receiptMark, window.location.origin).href
   // Two lines per item: English name + Qty/Rate/Amount on line 1, Urdu name on line 2.
@@ -118,8 +119,9 @@ export function receiptHtml(sale: Sale) {
   <div class="payrow"><span>Payment</span><span class="pay">${esc(payment)}</span></div>
   <div class="grand"><span>TOTAL</span><span${fit(fmt(total), 44, 18)}>${fmt(total)}</span></div>
   <div class="settle">
-    <div><span>Total Amount <span class="lbl-ur" dir="rtl" lang="ur">کل رقم</span></span><span${fit(fmt(total), 29, 13.5)}>${fmt(total)}</span></div>
-    <div><span>Paid <span class="lbl-ur" dir="rtl" lang="ur">ادا شدہ</span></span><span${fit(fmt(total - balance), 31, 13.5)}>${fmt(total - balance)}</span></div>
+    <div><span>Previous Balance <span class="lbl-ur" dir="rtl" lang="ur">پرانا بقایا</span></span><span${fit(fmt(previous), 22, 13.5)}>${fmt(previous)}</span></div>
+    <div><span>Total Amount <span class="lbl-ur" dir="rtl" lang="ur">کل رقم</span></span><span${fit(fmt(totalDue), 29, 13.5)}>${fmt(totalDue)}</span></div>
+    <div><span>Paid <span class="lbl-ur" dir="rtl" lang="ur">ادا شدہ</span></span><span${fit(fmt(paid), 31, 13.5)}>${fmt(paid)}</span></div>
     <div class="bal"><span>Balance <span class="lbl-ur" dir="rtl" lang="ur">بقایا</span></span><span${fit(fmt(balance), 31, 15.5)}>${fmt(balance)}</span></div>
   </div>
   <div class="weight"><span>TOTAL WEIGHT</span><span>${fmtKg(Number(totalWeight(lines)) || 0)}</span></div>

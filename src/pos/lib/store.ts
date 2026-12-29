@@ -22,6 +22,8 @@ export type Sale = {
   customerName: string | null
   /** Cash received; null on older sales (Cash = fully paid, Balance = nothing paid). */
   paidAmount: number | null
+  /** Customer's old dues added at checkout ("Previous Balance"); 0 when none. Printed on the receipt. */
+  previousBalance: number
 }
 /** Sales grouped by local calendar day, keyed "yyyy-MM-dd". */
 export type SalesByDay = Record<string, Sale[]>
@@ -40,6 +42,7 @@ type SaleRow = {
   payment: PaymentMethod
   customer_name?: string | null
   paid_amount?: number | string | null
+  previous_balance?: number | string | null
   created_at: string
   reversed_at?: string | null
 }
@@ -62,6 +65,7 @@ const toSale = (r: SaleRow): Sale => ({
   payment: r.payment,
   customerName: r.customer_name ?? null,
   paidAmount: r.paid_amount == null ? null : Number(r.paid_amount),
+  previousBalance: Number(r.previous_balance) || 0,
 })
 
 // ---------- Tiny external store ----------
@@ -331,6 +335,19 @@ export const actions = {
     removeSale(id)
   },
 
+  /**
+   * Right after a sale is saved: store the customer's previous balance and the cash received for the whole amount due
+   * (sale total + previous balance). Needs supabase/migrations/20261229_sale_previous_balance.sql.
+   */
+  async setPreviousBalance(sale: Sale, previous: number, payment: PaymentMethod, paid: number) {
+    const { data, error } = await supabase.rpc("set_sale_previous_balance", { p_id: sale.id, p_previous: previous, p_payment: payment, p_paid: paid })
+    if (error) throw error
+    const row = data as SaleRow
+    const updated = toSale(row)
+    upsertSale(row.day, updated)
+    return updated
+  },
+
   /** Fix the payment mode / cash received on a completed sale. The database keeps a log of the old values. */
   async editSalePayment(sale: Sale, payment: PaymentMethod, paid: number) {
     const { data, error } = await supabase.rpc("edit_sale_payment", { p_id: sale.id, p_payment: payment, p_paid: paid })
@@ -356,6 +373,17 @@ export const receiptNo = (sale: Pick<Sale, "id">) => sale.id.slice(0, 8).toUpper
 /** Amount still owed on a sale. */
 export const remainingBalance = (sale: Pick<Sale, "total" | "payment" | "paidAmount">) =>
   Math.max(0, sale.total - (sale.paidAmount ?? (sale.payment === "Cash" ? sale.total : 0)))
+
+/**
+ * Receipt summary with the previous balance: Total Amount = sale total + previous balance, Paid, Balance = Total Amount - Paid.
+ * (remainingBalance above stays per sale, so Total Summary does not count old dues twice.)
+ */
+export const receiptSummary = (sale: Pick<Sale, "total" | "payment" | "paidAmount"> & { previousBalance?: number | null }) => {
+  const previous = Math.max(0, Number(sale.previousBalance) || 0)
+  const totalDue = (Number(sale.total) || 0) + previous
+  const paid = Math.min(totalDue, Math.max(0, sale.paidAmount ?? (sale.payment === "Cash" ? totalDue : 0)))
+  return { previous, totalDue, paid, balance: Math.max(0, Math.round((totalDue - paid) * 100) / 100) }
+}
 
 export const lineTotal = (lines: SaleLine[]) => lines.reduce((s, l) => s + l.qty * l.rate, 0)
 /** Total kg on a bill, to match against the weighing scale. */

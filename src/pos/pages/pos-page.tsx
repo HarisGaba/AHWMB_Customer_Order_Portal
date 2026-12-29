@@ -97,23 +97,19 @@ export function PosPage({ active = true }: { active?: boolean }) {
   const [payment, setPayment] = useState<PaymentMethod>("Cash")
   // Optional cash received now on a Balance (credit) sale; the rest stays as remaining balance.
   const [paidNow, setPaidNow] = useState("")
-  // Remaining balance typed at checkout (blank/0 = fully paid in cash).
+  // Previous Balance typed at checkout: the customer's old dues, added to this sale (blank/0 = none).
   const [remainingInput, setRemainingInput] = useState("")
   const remainingRef = useRef<HTMLInputElement>(null)
-  /** Go to the payment step, set up from the remaining balance: 0/blank -> Cash; an amount -> Balance with cash received = total - remaining. */
+  const previousRaw = Number(remainingInput)
+  const previous = remainingInput.trim() !== "" && Number.isFinite(previousRaw) && previousRaw > 0 ? Math.round(previousRaw * 100) / 100 : 0
+  /** Go to the payment step. Cash = the whole amount due (sale + previous balance) is paid; Balance = enter the cash received. */
   function continueToPayment() {
-    const rem = Number(remainingInput)
-    if (remainingInput.trim() !== "" && (!Number.isFinite(rem) || rem < 0 || rem > total)) {
-      toast.error("Check the remaining balance", { description: `It must be between 0 and ${fmt(total)}.` })
+    if (remainingInput.trim() !== "" && (!Number.isFinite(previousRaw) || previousRaw < 0)) {
+      toast.error("Check the previous balance", { description: "Enter 0 or a positive amount." })
       return void remainingRef.current?.select()
     }
-    if (remainingInput.trim() !== "" && rem > 0) {
-      setPayment("Balance")
-      setPaidNow(String(Math.round((total - rem) * 100) / 100))
-    } else {
-      setPayment("Cash")
-      setPaidNow("")
-    }
+    setPayment("Cash")
+    setPaidNow("")
     setStage("pay")
   }
   const [lastSale, setLastSale] = useState<Sale | null>(null)
@@ -181,7 +177,19 @@ export function PosPage({ active = true }: { active?: boolean }) {
       let sale = await actions.recordSale(cart, method, customer, requestId.current)
       requestId.current = crypto.randomUUID()
       const part = Number(paidNow)
-      if (method === "Balance" && paidNow.trim() && Number.isFinite(part) && part > 0) {
+      if (previous > 0) {
+        // Previous balance: saved with the sale together with the cash received for the whole amount due.
+        // The sale itself is already saved; a failure here never loses it.
+        const due = sale.total + previous
+        const paid = method === "Cash" ? due : Math.min(due, Number.isFinite(part) && part > 0 ? part : 0)
+        try {
+          sale = await actions.setPreviousBalance(sale, previous, method, paid)
+        } catch {
+          // Not saved in the database yet (update not run): the receipt printed now still shows it.
+          sale = { ...sale, previousBalance: previous, paidAmount: paid }
+          toast.warning("Sale saved; previous balance not stored", { description: "The receipt still shows it. Ask the admin to run the latest database update.", duration: 10000 })
+        }
+      } else if (method === "Balance" && paidNow.trim() && Number.isFinite(part) && part > 0) {
         // The sale is already saved; a failure here only skips the part-payment, never the sale.
         try {
           sale = await actions.editSalePayment(sale, "Balance", Math.min(part, sale.total))
@@ -449,7 +457,13 @@ export function PosPage({ active = true }: { active?: boolean }) {
               {cart.length} items · {units} units
             </DialogDescription>
           </DialogHeader>
-          <div className="pt-6 text-center font-mono text-5xl font-semibold tracking-tight tabular-nums">{fmt(total)}</div>
+          <div className="pt-6 text-center font-mono text-5xl font-semibold tracking-tight tabular-nums">{fmt(total + previous)}</div>
+          {previous > 0 && (
+            <div className="-mt-1 text-center text-sm text-muted-foreground">
+              Sale <span className="font-mono font-semibold text-foreground">{fmt(total)}</span> + Previous Balance{" "}
+              <span className="font-mono font-semibold text-foreground">{fmt(previous)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-center gap-2 pb-4 text-muted-foreground">
             <ScaleIcon className="size-4" /> Total Weight <span className="font-mono font-semibold text-foreground">{fmtKg(weight)}</span>
           </div>
@@ -464,14 +478,14 @@ export function PosPage({ active = true }: { active?: boolean }) {
             <datalist id="pos-customers">{knownCustomers.map((n) => <option key={n} value={n} />)}</datalist>
           </label>
           <label htmlFor="pos-remaining" className="grid gap-1.5 text-sm font-medium">
-            <span className="text-[11px] font-semibold tracking-wider text-primary uppercase">Remaining Balance</span>
-            <Input id="pos-remaining" ref={remainingRef} type="number" inputMode="decimal" min={0} max={total} step="any" placeholder="0 (fully paid)"
+            <span className="text-[11px] font-semibold tracking-wider text-primary uppercase">Previous Balance</span>
+            <Input id="pos-remaining" ref={remainingRef} type="number" inputMode="decimal" min={0} step="any" placeholder="0 (fully paid)"
               value={remainingInput} onChange={(e) => setRemainingInput(e.target.value)} onFocus={(e) => e.target.select()}
               className="h-11 rounded-xl text-right font-mono text-base" />
             <span className="text-xs text-muted-foreground">
-              {Number(remainingInput) > 0 && Number(remainingInput) <= total
-                ? <>Cash received now: <span className="font-mono font-semibold text-foreground">{fmt(total - Number(remainingInput))}</span> · saved as Balance</>
-                : "Leave 0 if the customer pays the full amount."}
+              {previous > 0
+                ? <>Added to this sale: <span className="font-mono font-semibold text-foreground">{fmt(total)} + {fmt(previous)} = {fmt(total + previous)}</span></>
+                : "Customer's old dues, if any. Leave 0 if there is none."}
             </span>
           </label>
           <Button
@@ -490,7 +504,8 @@ export function PosPage({ active = true }: { active?: boolean }) {
           <DialogHeader>
             <DialogTitle>Payment Method</DialogTitle>
             <DialogDescription>
-              Amount due <span className="font-mono font-medium text-foreground">{fmt(total)}</span>
+              Amount due <span className="font-mono font-medium text-foreground">{fmt(total + previous)}</span>
+              {previous > 0 && <> (sale {fmt(total)} + previous balance {fmt(previous)})</>}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-sm">
@@ -525,9 +540,9 @@ export function PosPage({ active = true }: { active?: boolean }) {
           {payment === "Balance" && (
             <label className="grid gap-1.5 text-sm">
               Cash received now (optional)
-              <Input type="number" inputMode="decimal" min={0} max={total} step="any" value={paidNow} disabled={busy}
+              <Input type="number" inputMode="decimal" min={0} max={total + previous} step="any" value={paidNow} disabled={busy}
                 onChange={(e) => setPaidNow(e.target.value)} placeholder="0" />
-              <span className="text-xs text-muted-foreground">Remaining balance: <span className="font-mono">{fmt(Math.max(0, total - (Number(paidNow) || 0)))}</span></span>
+              <span className="text-xs text-muted-foreground">Remaining balance: <span className="font-mono">{fmt(Math.max(0, total + previous - (Number(paidNow) || 0)))}</span></span>
             </label>
           )}
           <div className="flex items-center justify-between text-xs text-muted-foreground">

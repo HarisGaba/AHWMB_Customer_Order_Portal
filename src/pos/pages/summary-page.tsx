@@ -48,7 +48,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToday } from "@/hooks/use-today"
 import { exportSalesCsv } from "@/lib/export"
 import { printReceipt } from "@/lib/receipt"
-import { actions, CURRENCY, dayKey, fmt, receiptNo, remainingBalance, RETENTION_DAYS, useStore, type Sale } from "@/lib/store"
+import { actions, CURRENCY, dayKey, fmt, receiptNo, receiptSummary, remainingBalance, RETENTION_DAYS, useStore, type Sale } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const CHART_DAYS = 14
@@ -79,17 +79,17 @@ export function SummaryPage() {
   function openEdit(sale: Sale) {
     setToEdit(sale)
     setEditPayment(sale.payment)
-    setEditPaid(String(sale.total - remainingBalance(sale)))
+    setEditPaid(String(receiptSummary(sale).paid))
   }
   const editPaidNum = Number(editPaid)
-  const editValid = !!toEdit && editPaid.trim() !== "" && Number.isFinite(editPaidNum) && editPaidNum >= 0 && editPaidNum <= toEdit.total
+  const editValid = !!toEdit && editPaid.trim() !== "" && Number.isFinite(editPaidNum) && editPaidNum >= 0 && editPaidNum <= toEdit.total + (toEdit.previousBalance || 0)
   async function confirmEdit() {
     const sale = toEdit
     if (!sale || editing || !editValid) return
     setEditing(true)
     try {
       await actions.editSalePayment(sale, editPayment, editPaidNum)
-      toast.success("Sale updated", { description: `${editPayment} · paid ${fmt(editPaidNum)} · remaining ${fmt(sale.total - editPaidNum)}` })
+      toast.success("Sale updated", { description: `${editPayment} · paid ${fmt(editPaidNum)} · remaining ${fmt(Math.max(0, sale.total + (sale.previousBalance || 0) - editPaidNum))}` })
       setToEdit(null)
     } catch (e) {
       toast.error("Sale not updated", { description: friendlyError(e) })
@@ -533,9 +533,9 @@ export function SummaryPage() {
             </select>
           </label>
           <label className="grid gap-2 text-sm">Cash received
-            <Input type="number" min={0} max={toEdit?.total} step="any" value={editPaid} onChange={(e) => setEditPaid(e.target.value)} />
+            <Input type="number" min={0} max={toEdit ? toEdit.total + (toEdit.previousBalance || 0) : undefined} step="any" value={editPaid} onChange={(e) => setEditPaid(e.target.value)} />
           </label>
-          <p className="text-sm">Remaining balance: <span className="font-mono font-semibold">{toEdit && editValid ? fmt(toEdit.total - editPaidNum) : "—"}</span></p>
+          <p className="text-sm">Remaining balance: <span className="font-mono font-semibold">{toEdit && editValid ? fmt(Math.max(0, toEdit.total + (toEdit.previousBalance || 0) - editPaidNum)) : "—"}</span></p>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={editing}>Cancel</AlertDialogCancel>
             <AlertDialogAction disabled={editing || !editValid} onClick={(e) => { e.preventDefault(); void confirmEdit() }}>
