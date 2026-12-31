@@ -5,6 +5,7 @@ import {
   AlertCircle, Check, ChevronDown, FileDown, Info, Languages, LogIn, LogOut,
   MapPin, MessageCircle, Navigation, PackageCheck, Phone, Plus,
   ReceiptText, RefreshCw, Send, ShoppingBag, Trash2, UserRound, X,
+  Truck, ShieldCheck, Headphones, Tag, Handshake, LayoutGrid, Mail,
 } from 'lucide-react'
 import { checkClient, clientFor, openPosFromPortal, signOutEverywhere, supabase } from './lib/supabase'
 import { isMobileDevice, openPrintTab, printDocument } from './lib/print'
@@ -1242,8 +1243,25 @@ async function notifyNewOrder(order: {
 }
 
 // ─── Header ───────────────────────────────────────────────────────────────────
+/** Smooth-scroll to a section of the order page, leaving room for the sticky header. */
+function scrollToSection(id: string) {
+  const el = document.getElementById(id)
+  if (!el) return
+  // Leave room for the header only when it really stays pinned (sticky is off inside a parent that clips overflow).
+  const header = document.querySelector('.app-header') as HTMLElement | null
+  let pinned = !!header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
+  for (let p = header?.parentElement; pinned && p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p)
+    if (![o.overflowX, o.overflowY].every((v) => v === 'visible' || v === 'clip')) pinned = false
+  }
+  const headerH = pinned && header ? header.getBoundingClientRect().height : 0
+  const top = el.getBoundingClientRect().top + window.scrollY - headerH - 12
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' })
+}
+
 function PortalHeader({
-  language, setLanguage, onAdmin, isAuthenticated, adminEmail, showConnection = true, customerAccount = false, hideLogin = false,
+  language, setLanguage, onAdmin, isAuthenticated, adminEmail, showConnection = true, customerAccount = false, hideLogin = false, home = false,
 }: {
   language: Language; setLanguage: (v: Language) => void
   onAdmin: () => void; isAuthenticated: boolean; adminEmail?: string; showConnection?: boolean
@@ -1251,12 +1269,31 @@ function PortalHeader({
   customerAccount?: boolean
   /** Customer page: no staff Login button (staff use /admin). */
   hideLogin?: boolean
+  /** Order (home) page: top info bar with Login, and Categories / About Us / Contact links. */
+  home?: boolean
 }) {
   const t = copy[language]
+  const ur = language === 'ur'
+  const loginButton = customerAccount || hideLogin ? null : isAuthenticated
+    ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button>
+    : <button type="button" className="btn-header-icon" onClick={onAdmin}><LogIn size={16} /><span>{t.login}</span></button>
+  const navLink = (id: string, icon: React.ReactNode, label: string) => (
+    <a href={`#${id}`} className="header-nav-link" onClick={(e) => { e.preventDefault(); scrollToSection(id) }}>{icon}<span>{label}</span></a>
+  )
 
   return (
     <>
-    <header className="app-header">
+    {home && (
+      <div className="top-info-bar" dir={ur ? 'rtl' : 'ltr'}>
+        <ul className="top-info-list">
+          <li><Truck size={15} aria-hidden="true" /><span>{ur ? 'Rs. 2000 سے زائد آرڈر پر مفت ڈیلیوری' : 'Free Delivery on Orders Above Rs. 2000'}</span></li>
+          <li className="top-info-extra"><ShieldCheck size={15} aria-hidden="true" /><span>{ur ? 'اعلیٰ معیار کی ضمانت' : 'Premium Quality Guaranteed'}</span></li>
+          <li className="top-info-extra"><Headphones size={15} aria-hidden="true" /><span>{ur ? '24/7 کسٹمر سپورٹ' : '24/7 Customer Support'}</span></li>
+        </ul>
+        {loginButton && <div className="top-info-login">{loginButton}</div>}
+      </div>
+    )}
+    <header className={`app-header${home ? ' app-header--home' : ''}`}>
       <div className="header-brand">
         <div className="header-logo">
           <img className="header-logo-full" src="/brand/rashanmart-logo-notag.png" alt="RashanMart" />
@@ -1272,13 +1309,17 @@ function PortalHeader({
           </span>
         </div>
       </div>
+      {home && (
+        <nav className="header-nav" aria-label={ur ? 'صفحہ' : 'Page'}>
+          {navLink('categories', <LayoutGrid size={16} aria-hidden="true" />, ur ? 'اقسام' : 'Categories')}
+          {navLink('about-us', <Info size={16} aria-hidden="true" />, ur ? 'ہمارے بارے میں' : 'About Us')}
+          {navLink('contact', <Mail size={16} aria-hidden="true" />, ur ? 'رابطہ' : 'Contact')}
+        </nav>
+      )}
       <div className="header-actions">
         <div className="easy-badge">{t.easy}</div>
         {customerAccount && <CustomerAccount ur={language === 'ur'} />}
-        {customerAccount || hideLogin ? null : isAuthenticated ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button> : <button type="button" className="btn-header-icon" onClick={onAdmin}>
-          <LogIn size={16} />
-          <span>{t.login}</span>
-        </button>}
+        {home ? null : loginButton}
         <button
           type="button"
           className="btn-lang"
@@ -1570,25 +1611,28 @@ function CustomerPage({
 
   return (
     <main className={`app-shell ${isRtl ? 'rtl-mode' : 'ltr-mode'}`} dir={isRtl ? 'rtl' : 'ltr'}>
-      <PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} />
+      <PortalHeader language={language} setLanguage={setLanguage} onAdmin={onAuth} isAuthenticated={isAuthenticated} adminEmail={adminEmail} showConnection={false} home />
       <ToastContainer toasts={toasts} dismiss={dismiss} />
 
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}
 
       <div className={`page-wrap ${showStickyTotal ? 'page-wrap--sticky-total' : ''}`}>
-        <section className="image-hero" aria-label="RashanMart premium products">
+        {/* RashanMart banner: desktop image from 768px, mobile image below. "Shop Now" (painted on the banner) scrolls to Customer Details. */}
+        <section className="rm-hero" aria-label="RashanMart: Your Daily Needs, Delivered Fresh!">
           <picture>
-            <source media="(min-width: 768px)" srcSet="/images/ahwmb-hero-desktop.png" />
-            <img src="/images/ahwmb-hero.png" alt="RashanMart premium rice, pulses and spices delivery" />
+            <source media="(min-width: 768px)" srcSet="/images/rashanmart-hero-desktop.jpg" width={1493} height={640} />
+            <img src="/images/rashanmart-hero-mobile.jpg" width={756} height={1344} alt="RashanMart: Your Daily Needs, Delivered Fresh! Quality Ration, Best Price, Healthy Life" />
           </picture>
-          <div className="image-hero-shade" aria-hidden="true" />
-          <div className="image-hero-copy" dir={isRtl ? 'rtl' : 'ltr'}>
-            <span className="image-hero-kicker">{isRtl ? 'جوڑیا بازار · کراچی' : 'JODIA BAZAAR · KARACHI'}</span>
-            <h2>{isRtl ? <>اعلیٰ معیار کے چاول، دالیں <strong>اور مصالحے</strong></> : <>Premium Rice,<br />Pulses <strong>&amp; Spices</strong></>}</h2>
-            <p>{isRtl ? 'آدم حاجی ولی محمد اینڈ برادرز سے براہ راست آرڈر کریں — 1965 سے قابل اعتماد ہول سیل سپلائرز۔' : 'Order directly from Adam Haji Wali Muhammad & Brothers — trusted wholesale suppliers since 1965.'}</p>
-            <a href="#customer-details" className="image-hero-cta"><span>🛒</span>{isRtl ? ' اپنا آرڈر دیں' : ' Place Your Order'}</a>
-          </div>
+          <a href="#customer-details" className="rm-hero-shop" aria-label={isRtl ? 'ابھی خریدیں: اپنا آرڈر دیں' : 'Shop Now: place your order'}
+            onClick={(e) => { e.preventDefault(); scrollToSection('customer-details') }} />
         </section>
+        <ul className="trust-strip" dir={isRtl ? 'rtl' : 'ltr'}>
+          <li><Truck size={26} aria-hidden="true" /><span>{isRtl ? 'تیز اور مفت ڈیلیوری' : 'Fast & Free Delivery'}</span></li>
+          <li><ShieldCheck size={26} aria-hidden="true" /><span>{isRtl ? 'اعلیٰ معیار' : 'Premium Quality'}</span></li>
+          <li><Tag size={26} aria-hidden="true" /><span>{isRtl ? 'ہمیشہ بہترین قیمت' : 'Best Prices Always'}</span></li>
+          <li><Headphones size={26} aria-hidden="true" /><span>{isRtl ? '24/7 کسٹمر سپورٹ' : '24/7 Customer Support'}</span></li>
+          <li><Handshake size={26} aria-hidden="true" /><span>{isRtl ? 'ہزاروں کا اعتماد' : 'Trusted by Thousands'}</span></li>
+        </ul>
         {/* Customer details */}
         <section className="card" id="customer-details">
           <div className="card-header">
@@ -1897,7 +1941,7 @@ function CustomerPage({
         )}
 
         {/* Product Menu — browse & add last-minute items before submitting */}
-        <section className="card items-card">
+        <section className="card items-card" id="categories">
           <div className="card-header">
             <span className="card-icon card-icon--gold"><ShoppingBag size={20} /></span>
             <div>
@@ -1956,8 +2000,8 @@ function CustomerPage({
         {draft.savedNotice && <p className="draft-saved-notice">✓ {isRtl ? 'مسودہ محفوظ ہے' : 'Draft auto-saved'}</p>}
 
         <footer className="page-footer">
-          <div><strong>RashanMart</strong><span>{isRtl ? 'معیاری راشن، ہر گھر تک' : 'Quality Rashan, Har Ghar Tak.'}</span><small className="footer-managed">Managed by Adam Haji Wali Muhammad and Brothers</small></div>
-          <div><span>For any queries or questions, please contact us</span><strong className="footer-phone">+92 321 9229419</strong></div>
+          <div id="about-us"><strong>RashanMart</strong><span>{isRtl ? 'معیاری راشن، ہر گھر تک' : 'Quality Rashan, Har Ghar Tak.'}</span><small className="footer-managed">Managed by Adam Haji Wali Muhammad and Brothers</small></div>
+          <div id="contact"><span>For any queries or questions, please contact us</span><strong className="footer-phone">+92 321 9229419</strong></div>
         </footer>
       </div>
 
