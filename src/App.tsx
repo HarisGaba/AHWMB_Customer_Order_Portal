@@ -1322,6 +1322,7 @@ function PortalHeader({
         <div className="header-brand-text">
           <p className="header-eyebrow">RashanMart</p>
           <h1 className="header-title">{t.brand}</h1>
+          <span className="header-sub">{t.company}</span>
         </div>
       </div>
       {home && (

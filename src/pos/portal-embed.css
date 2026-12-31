@@ -3011,7 +3011,7 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .header-logo { height:50px !important; }
 .header-brand { gap:12px; }
 .header-title { font-size:clamp(17px, 1.9vw, 22px) !important; line-height:1.15 !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal !important; }
-.header-sub { display:none !important; }
+.header-sub { display:block !important; margin-top:1px; font-size:clamp(11px, 1.15vw, 13px) !important; font-weight:700 !important; line-height:1.2 !important; color:#5c7a3a !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal !important; }
 .header-eyebrow { margin:0 0 1px !important; font-size:10px !important; line-height:1.1 !important; }
 @media (max-width: 720px) { .header-logo { height:40px !important; padding:0 !important; } }
 .header-nav-link { position:relative; border:1px solid transparent !important; border-radius:10px; padding:8px 14px !important; transition:background .15s, border-color .15s, color .15s; }
