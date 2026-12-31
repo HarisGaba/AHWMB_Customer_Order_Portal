@@ -6,6 +6,7 @@ import {
   MapPin, MessageCircle, Navigation, PackageCheck, Phone, Plus,
   ReceiptText, RefreshCw, Send, ShoppingBag, Trash2, UserRound, X,
   Truck, ShieldCheck, Headphones, Tag, LayoutGrid, Mail, Menu,
+  CookingPot, Bean, Flame, Wheat, Sprout, Nut, Droplets, ChevronRight,
 } from 'lucide-react'
 import { checkClient, clientFor, openPosFromPortal, signOutEverywhere, supabase } from './lib/supabase'
 import { isMobileDevice, openPrintTab, printDocument } from './lib/print'
@@ -1246,7 +1247,10 @@ async function notifyNewOrder(order: {
 /** Smooth-scroll to a section of the order page, leaving room for the sticky header. */
 function scrollToSection(id: string) {
   const el = document.getElementById(id)
-  if (!el) return
+  if (el) scrollToElement(el)
+}
+/** Smooth-scroll to any element of the order page, leaving room for the sticky header. */
+function scrollToElement(el: HTMLElement) {
   // Leave room for the header only when it really stays pinned (sticky is off inside a parent that clips overflow).
   const header = document.querySelector('.app-header') as HTMLElement | null
   let pinned = !!header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)
@@ -1296,9 +1300,16 @@ function PortalHeader({
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); window.removeEventListener('scroll', onScroll) }
   }, [home])
+  // Categories opens the category picker (a modal); About Us / Contact scroll to their sections as before.
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
   const navLink = (id: string, icon: React.ReactNode, label: string) => (
     <a href={`#${id}`} className={`header-nav-link${activeSection === id ? ' is-active' : ''}`} aria-current={activeSection === id ? 'location' : undefined}
-      onClick={(e) => { e.preventDefault(); setMenuOpen(false); scrollToSection(id); window.setTimeout(() => setActiveSection(id), 50) }}>{icon}<span>{label}</span></a>
+      aria-haspopup={id === 'categories' ? 'dialog' : undefined}
+      onClick={(e) => {
+        e.preventDefault(); setMenuOpen(false)
+        if (id === 'categories') { setCategoriesOpen(true); return }
+        scrollToSection(id); window.setTimeout(() => setActiveSection(id), 50)
+      }}>{icon}<span>{label}</span></a>
   )
 
   return (
@@ -1355,7 +1366,75 @@ function PortalHeader({
     </header>
     {showConnection && <ConnectionStatus ur={language === 'ur'} />}
     <InstallBanner language={language} />
+    {home && categoriesOpen && <CategoriesModal ur={ur} onClose={() => setCategoriesOpen(false)}
+      onPick={(key) => { setCategoriesOpen(false); window.setTimeout(() => { setActiveSection('categories'); window.dispatchEvent(new CustomEvent('rm:pick-category', { detail: key })) }, 30) }} />}
     </>
+  )
+}
+
+// ─── Categories picker (home page) ────────────────────────────────────────────
+const SHOP_CATEGORIES = [
+  { key: 'RICE', en: 'Rice', ur: 'چاول', Icon: CookingPot },
+  { key: 'PULSES', en: 'Pulses', ur: 'دالیں', Icon: Bean },
+  { key: 'SPICES', en: 'Spices', ur: 'مصالحے', Icon: Flame },
+  { key: 'WHEAT', en: 'Wheat', ur: 'گندم', Icon: Wheat },
+  { key: 'SEEDS', en: 'Seeds', ur: 'بیج', Icon: Sprout },
+  { key: 'DRY FRUITS', en: 'Dry Fruits', ur: 'خشک میوہ جات', Icon: Nut },
+  { key: 'OIL', en: 'Oil', ur: 'تیل', Icon: Droplets },
+] as const
+/** Normalised category key ("Dry Fruit", "dryfruits" → "DRY FRUITS"). */
+const categoryKey = (c: string) => c.trim().toUpperCase().replace(/^DRYFRUITS?$|^DRY FRUIT$/, 'DRY FRUITS')
+
+/** Modal with the 7 shop categories: X, backdrop click and Escape close it; focus stays inside; page scroll is locked without a layout shift. */
+function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => void; onPick: (key: string) => void }) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    const root = document.documentElement
+    const gap = window.innerWidth - root.clientWidth
+    const prev = { overflow: root.style.overflow, pad: root.style.paddingRight }
+    root.style.overflow = 'hidden'
+    if (gap > 0) root.style.paddingRight = `${gap}px`
+    panelRef.current?.querySelector<HTMLElement>('.cat-modal-card')?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return }
+      if (e.key !== 'Tab' || !panelRef.current) return
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>('button')]
+      const first = items[0], last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      root.style.overflow = prev.overflow; root.style.paddingRight = prev.pad
+      opener?.focus?.({ preventScroll: true })
+    }
+  }, [])
+  return createPortal(
+    <div className="cat-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }} dir={ur ? 'rtl' : 'ltr'}>
+      <div ref={panelRef} className="cat-modal" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+        <div className="cat-modal-head">
+          <div>
+            <h2 id="cat-modal-title">{ur ? 'اقسام' : 'Shop by Category'}</h2>
+            <p>{ur ? 'قسم منتخب کریں، ہم آپ کو اس کے سامان تک لے جائیں گے' : 'Pick a category to jump to its products'}</p>
+          </div>
+          <button type="button" className="cat-modal-close" onClick={onClose} aria-label={ur ? 'بند کریں' : 'Close'}><X size={20} /></button>
+        </div>
+        <div className="cat-modal-grid">
+          {SHOP_CATEGORIES.map(({ key, en, ur: u, Icon }) => (
+            <button key={key} type="button" className="cat-modal-card" onClick={() => onPick(key)}>
+              <span className="cat-modal-icon"><Icon size={22} aria-hidden="true" /></span>
+              <span className="cat-modal-name">{ur ? u : en}</span>
+              <ChevronRight size={18} className="cat-modal-arrow" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -1511,10 +1590,27 @@ function CustomerPage({
     })
     // Fixed order: RICE, PULSES, SPICES, WHEAT, DRY FRUITS, SEEDS, then any new categories, EXTRA ITEMS always last.
     const ORDER = ['RICE', 'PULSES', 'SPICES', 'WHEAT', 'DRY FRUITS', 'SEEDS']
-    const key = (c: string) => c.trim().toUpperCase().replace(/^DRYFRUITS?$|^DRY FRUIT$/, 'DRY FRUITS')
+    const key = categoryKey
     const rank = (c: string) => key(c) === 'EXTRA ITEMS' ? 1000 : ORDER.includes(key(c)) ? ORDER.indexOf(key(c)) : 500
     return [...groups.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
   }, [catalogRevision, catalogTick]) // eslint-disable-line react-hooks/exhaustive-deps -- rebuilt when products are reloaded
+
+  // Header "Categories" modal: scroll to the chosen category's group (or, for a category without its own
+  // group such as Oil, to its matching products) and highlight it briefly.
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const key = String((e as CustomEvent).detail || '')
+      const group = document.querySelector<HTMLElement>(`.catalog-group[data-category-key="${key}"]`)
+      const word = new RegExp(`\\b${key.toLowerCase().replace(/s$/, '')}`, 'i')
+      const targets = group ? [group] : [...document.querySelectorAll<HTMLElement>('#categories .catalog-item-btn')].filter(b => word.test(b.textContent || ''))
+      if (!targets.length) { setCatalogSearch(key.toLowerCase()); setCatalogOpen(true); scrollToSection('categories'); return }
+      scrollToElement(targets[0])
+      targets.forEach(t => { t.classList.remove('is-picked'); void t.offsetWidth; t.classList.add('is-picked') })
+      window.setTimeout(() => targets.forEach(t => t.classList.remove('is-picked')), 2400)
+    }
+    window.addEventListener('rm:pick-category', onPick)
+    return () => window.removeEventListener('rm:pick-category', onPick)
+  }, [])
 
   const addCatalogProduct = (productName: string) => {
     setRows(current => {
@@ -2017,7 +2113,7 @@ function CustomerPage({
               {catalogGroups.map(([category, products]) => {
                 const isOpen = expandedCategories.has(category) || !PRODUCT_CATALOG.some(product => product.category === category)
                 return (
-                  <section className={`catalog-group ${isOpen ? 'catalog-group--open' : ''}`} key={category}>
+                  <section className={`catalog-group ${isOpen ? 'catalog-group--open' : ''}`} key={category} data-category-key={categoryKey(category)}>
                     <div className="catalog-group-header" aria-expanded="true">
                       <span className="catalog-group-title">{category}</span>
                       <span className="catalog-group-count">{products.length}</span>
