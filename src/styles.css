@@ -3396,13 +3396,13 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
    cropped top/bottom (more from the table than the top); the Shop Now hotspot follows the crop (cqw = banner width). Mobile: whole image. */
 .rm-hero { position:relative; width:100%; margin:0; overflow:hidden; background:#123f1a; container-type:inline-size; }
 .rm-hero picture, .rm-hero img { display:block; width:100%; height:auto; }
-.rm-hero-shop { position:absolute; left:29.37%; top:36.9%; width:41.4%; height:5.8%; border-radius:999px; }
+.rm-hero-shop { position:absolute; left:22.9%; top:40.0%; width:54.2%; height:6.2%; border-radius:999px; }
 .rm-hero-shop:focus-visible { outline:3px solid #ffffff; outline-offset:3px; }
 @media (min-width:768px) {
   .rm-hero picture { height:min(42.866cqw, max(35cqw, 460px)); }
   .rm-hero img { height:100%; object-fit:cover; object-position:50% 35%; }
   /* Button in the image: x 248-510, y 420-486 of 1493x640; crop anchor 35% -> top = 35% + (420 - 0.35*640)/1493 of the width. */
-  .rm-hero-shop { left:16.61%; width:17.55%; top:calc(35% + 13.128cqw); height:4.421cqw; }
+  .rm-hero-shop { left:10.25%; width:25.05%; top:calc(35% + 12.26cqw); height:5.02cqw; }
 }
 
 /* Trust strip attached to the banner's bottom edge: continuous right-to-left marquee. */

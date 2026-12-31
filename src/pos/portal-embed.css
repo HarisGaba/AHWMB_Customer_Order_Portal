@@ -2977,13 +2977,13 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .header-nav-link:hover, .header-nav-link:focus-visible { background:#f2f7ee; color:#0d3013; border-bottom-color:#f26e03; }
 .rm-hero { position:relative; width:100%; margin:0; overflow:hidden; background:#123f1a; container-type:inline-size; }
 .rm-hero picture, .rm-hero img { display:block; width:100%; height:auto; }
-.rm-hero-shop { position:absolute; left:29.37%; top:36.9%; width:41.4%; height:5.8%; border-radius:999px; }
+.rm-hero-shop { position:absolute; left:22.9%; top:40.0%; width:54.2%; height:6.2%; border-radius:999px; }
 .rm-hero-shop:focus-visible { outline:3px solid #ffffff; outline-offset:3px; }
 @media (min-width:768px) {
   .rm-hero picture { height:min(42.866cqw, max(35cqw, 460px)); }
   .rm-hero img { height:100%; object-fit:cover; object-position:50% 35%; }
   
-  .rm-hero-shop { left:16.61%; width:17.55%; top:calc(35% + 13.128cqw); height:4.421cqw; }
+  .rm-hero-shop { left:10.25%; width:25.05%; top:calc(35% + 12.26cqw); height:5.02cqw; }
 }
 .trust-marquee { position:relative; width:100%; overflow:hidden; background:#fffaf0; border-top:3px solid #f26e03; border-bottom:1px solid #efe3c8; }
 .trust-marquee-track { display:flex; width:max-content; animation:trust-marquee 60s linear infinite; }

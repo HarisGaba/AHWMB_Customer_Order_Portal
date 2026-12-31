@@ -1,8 +1,8 @@
-const CACHE_NAME = 'ahwmb-static-v9'
+const CACHE_NAME = 'ahwmb-static-v10'
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.json', '/logo.png',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png', '/icons/rashanmart-apple-180.png', '/apple-touch-icon.png', '/favicon.ico', '/brand/rashanmart-splash.png',
-  '/brand/rashanmart-logo-notag.png', '/brand/rashanmart-emblem.png', '/images/rashanmart-hero-mobile.jpg', '/images/rashanmart-hero-desktop.jpg']
+  '/brand/rashanmart-logo-notag.png', '/brand/rashanmart-emblem.png', '/images/rashanmart-hero-mobile.jpg?v=20261231', '/images/rashanmart-hero-desktop.jpg?v=20261231']
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)))

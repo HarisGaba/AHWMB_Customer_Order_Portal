@@ -1662,13 +1662,13 @@ function CustomerPage({
 
       {draft.hasDraft && <div className="draft-restore-banner"><strong>{isRtl ? '📝 آپ کا ایک نامکمل آرڈر محفوظ ہے۔' : '📝 You have an unsaved order from earlier.'}</strong><div className="draft-actions"><button type="button" className="draft-continue" onClick={() => { const saved = draft.restoreDraft(); if (saved) { setName(saved.name); setPhone(saved.phone); setAddress(saved.address); setLocationLink(saved.locationLink); setNotes(saved.notes); setRows(saved.rows as OrderRow[]); setLanguage(saved.language) } draft.setHasDraft(false) }}>{isRtl ? 'آرڈر جاری رکھیں' : 'Continue Order'}</button><button type="button" className="draft-fresh" onClick={() => draft.clearDraft()}>{isRtl ? 'نیا آرڈر شروع کریں' : 'Start Fresh'}</button></div></div>}
 
-      {/* RashanMart banner, full width: desktop image from 768px, mobile image below. "Shop Now" (painted on the banner) scrolls to Customer Details. */}
-      <section className="rm-hero" aria-label="RashanMart: Your Daily Needs, Delivered Fresh!">
+      {/* RashanMart banner, full width: desktop image from 768px, mobile image below. "Order Now" (painted on the banner) scrolls to Customer Details. */}
+      <section className="rm-hero" aria-label="RashanMart: Ab Rashan Kharidna Hua Aur Bhi Aasan">
         <picture>
-          <source media="(min-width: 768px)" srcSet="/images/rashanmart-hero-desktop.jpg" width={1493} height={640} />
-          <img src="/images/rashanmart-hero-mobile.jpg" width={756} height={1344} alt="RashanMart: Your Daily Needs, Delivered Fresh! Quality Ration, Best Price, Healthy Life" />
+          <source media="(min-width: 768px)" srcSet="/images/rashanmart-hero-desktop.jpg?v=20261231" width={1493} height={640} />
+          <img src="/images/rashanmart-hero-mobile.jpg?v=20261231" width={756} height={1344} alt="RashanMart: Ab Rashan Kharidna Hua Aur Bhi Aasan. Quality, Trust, Freshness" />
         </picture>
-        <a href="#customer-details" className="rm-hero-shop" aria-label={isRtl ? 'ابھی خریدیں: اپنا آرڈر دیں' : 'Shop Now: place your order'}
+        <a href="#customer-details" className="rm-hero-shop" aria-label={isRtl ? 'ابھی آرڈر کریں: اپنا آرڈر دیں' : 'Order Now: place your order'}
           onClick={(e) => { e.preventDefault(); scrollToSection('customer-details') }} />
       </section>
       {/* Trust strip attached under the banner: one continuous right-to-left marquee (paused on hover, still with reduced motion). */}
