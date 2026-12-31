@@ -3375,20 +3375,6 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .btn-submit { box-shadow:0 5px 0 #b34f00, 0 10px 26px rgba(242,110,3,.28) !important; }
 .btn-submit:hover, .btn-print:hover { background:#f7892e !important; }
 
-/* RashanMart banner strip under the tagline: "RICE • PULSES • SPICES • FLOUR • OIL" between gold rules,
-   then "• Premium Quality • Wholesale Rates • Home Delivery •". Each line stays on one line and scales with the
-   screen instead of clipping. --light = white header (green text, gold rules). */
-.rm-strip { display:inline-flex; flex-direction:column; align-items:stretch; max-width:100%; margin-top:4px; line-height:1.2; }
-.rm-strip-main { display:flex; align-items:center; gap:.6em; white-space:nowrap; font-weight:900; font-size:clamp(9.5px, 2.7vw, 12.5px); letter-spacing:.1em; }
-.rm-strip-rule { flex:1 1 auto; min-width:14px; height:0; border-top:1.5px solid #c9962a; box-shadow:0 2px 0 -0.5px #f3e3b5; }
-.rm-strip-sub { display:block; margin-top:2px; text-align:center; white-space:nowrap; font-weight:700; font-size:clamp(8.5px, 2.35vw, 11px); letter-spacing:.03em; }
-.rm-strip--light .rm-strip-main { color:#124019; }
-.rm-strip--light .rm-strip-sub { color:#b35a00; }
-.rtl-mode .rm-strip-main, .rtl-mode .rm-strip-sub { letter-spacing:0; font-family:var(--font-urdu); font-weight:700; line-height:1.55; }
-.rtl-mode .rm-strip-main { font-size:clamp(11.5px, 3.1vw, 14px); }
-.rtl-mode .rm-strip-sub { font-size:clamp(10.5px, 2.8vw, 12.5px); }
-/* Narrow phones: no rules, so both lines keep their full width. */
-@media (max-width: 420px) { .rm-strip-rule { display:none; } .rm-strip-main { letter-spacing:.06em; justify-content:center; } }
 
 /* ═══ Home page: top info bar, header links, RashanMart banner, trust strip ═══ */
 .top-info-bar { display:flex; align-items:center; justify-content:space-between; gap:10px 18px; padding:6px clamp(14px,4vw,56px); background:#124019; color:#ffffff; font-size:13px; font-weight:600; }
@@ -3443,14 +3429,48 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
   .top-info-bar { font-size:12px; padding:5px 14px; }
   .top-info-extra { display:none !important; }
   .top-info-login .btn-header-icon { min-height:30px !important; padding:3px 10px !important; font-size:12px; }
-  .app-header--home .header-nav { flex:1 1 0; min-width:0; justify-content:flex-start; gap:2px; padding-top:10px; border-top:1px solid rgba(18,64,25,.10); }
-  .app-header--home .header-actions { width:auto !important; flex:0 0 auto; padding-top:10px; }
-  .header-nav-link { padding:8px 8px; font-size:13.5px; gap:5px; }
-}
-@media (max-width:420px) { .header-nav-link svg { display:none; } .header-nav-link { padding:8px 6px; } }
-/* Tablets / small laptops: brand on the first row, links + buttons on the second, so nothing gets squeezed. */
-@media (min-width:768px) and (max-width:1180px) {
-  .app-header--home .header-brand { flex-basis:100%; }
-  .app-header--home .header-nav { flex:1 1 auto; min-width:0; }
 }
 @media (min-width:768px) and (max-width:1000px) { .top-info-extra:last-child { display:none !important; } }
+
+/* ═══ Compact header: logo + "Customer Order Portal" only, ~66px on desktop, one row on phones ═══ */
+.app-header { min-height:0 !important; padding-top:7px !important; padding-bottom:7px !important; row-gap:8px !important; }
+.header-logo { height:50px !important; }
+.header-brand { gap:12px; }
+.header-title { font-size:clamp(17px, 1.9vw, 22px) !important; line-height:1.15 !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal !important; }
+.header-sub { display:none !important; }
+.header-eyebrow { margin:0 0 1px !important; font-size:10px !important; line-height:1.1 !important; }
+@media (max-width: 720px) { .header-logo { height:40px !important; padding:0 !important; } }
+
+/* Page links: crisp buttons with hover and an active marker (orange underline). */
+.header-nav-link { position:relative; border:1px solid transparent !important; border-radius:10px; padding:8px 14px !important; transition:background .15s, border-color .15s, color .15s; }
+.header-nav-link:hover, .header-nav-link:focus-visible { background:#f2f7ee !important; border-color:#cfe0c4 !important; }
+.header-nav-link:focus-visible { outline:2px solid #f26e03; outline-offset:2px; }
+.header-nav-link.is-active { background:#eaf3e3 !important; border-color:#b9d3a8 !important; color:#0d3013 !important; }
+.header-nav-link.is-active::after { content:""; position:absolute; left:14px; right:14px; bottom:3px; height:2px; border-radius:2px; background:#f26e03; }
+
+.header-menu-btn { display:none; align-items:center; justify-content:center; width:44px; height:44px; flex:0 0 auto; border:1px solid #cfe0c4; border-radius:12px; background:#f2f7ee; color:#124019; cursor:pointer; }
+.header-menu-btn:hover { background:#e6f0de; border-color:#124019; }
+.header-menu-btn:focus-visible { outline:2px solid #f26e03; outline-offset:2px; }
+
+/* Up to 1180px (phones, tablets, small laptops): one header row, page links in a slide-down menu under the header. */
+@media (max-width:1180px) {
+  .app-header--home { flex-wrap:nowrap !important; }
+  .app-header--home .header-brand { flex:1 1 auto !important; flex-basis:auto !important; min-width:0; }
+  .app-header--home .header-actions { width:auto !important; flex:0 0 auto; flex-wrap:nowrap !important; padding-top:0 !important; border-top:0 !important; }
+  .app-header--home .header-menu-btn { display:inline-flex; width:42px; height:42px; }
+  .app-header--home .btn-lang { min-height:42px !important; }
+  .app-header--home .header-nav { position:absolute; top:100%; left:0; right:0; z-index:45; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:10px clamp(14px,4vw,56px) 14px !important; background:#ffffff; border-top:1px solid rgba(18,64,25,.10) !important; border-bottom:3px solid #f26e03; box-shadow:0 14px 26px rgba(18,64,25,.16);
+    visibility:hidden; opacity:0; transform:translateY(-8px); pointer-events:none; transition:opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
+  .app-header--home.is-menu-open .header-nav { visibility:visible; opacity:1; transform:none; pointer-events:auto; transition:opacity .18s ease, transform .18s ease; }
+  .app-header--home .header-nav-link { padding:12px 14px !important; font-size:16px; }
+  .app-header--home .header-nav-link svg { display:inline-block !important; }
+  .app-header--home .header-nav-link.is-active::after { left:14px; right:auto; width:28px; bottom:6px; }
+}
+@media (max-width:767px) {
+  .app-header--home { padding:6px 12px !important; gap:8px !important; }
+  .app-header--home .header-actions { gap:6px !important; }
+  .app-header--home .btn-lang { min-height:40px !important; padding:0 10px !important; }
+  .app-header--home .header-menu-btn { width:40px; height:40px; }
+  .app-header--home .header-title { font-size:16px !important; }
+}
+@media (prefers-reduced-motion: reduce) { .app-header--home .header-nav { transition:none !important; } }

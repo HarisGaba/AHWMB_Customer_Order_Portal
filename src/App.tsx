@@ -5,7 +5,7 @@ import {
   AlertCircle, Check, ChevronDown, FileDown, Info, Languages, LogIn, LogOut,
   MapPin, MessageCircle, Navigation, PackageCheck, Phone, Plus,
   ReceiptText, RefreshCw, Send, ShoppingBag, Trash2, UserRound, X,
-  Truck, ShieldCheck, Headphones, Tag, Handshake, LayoutGrid, Mail,
+  Truck, ShieldCheck, Headphones, Tag, Handshake, LayoutGrid, Mail, Menu,
 } from 'lucide-react'
 import { checkClient, clientFor, openPosFromPortal, signOutEverywhere, supabase } from './lib/supabase'
 import { isMobileDevice, openPrintTab, printDocument } from './lib/print'
@@ -1277,8 +1277,28 @@ function PortalHeader({
   const loginButton = customerAccount || hideLogin ? null : isAuthenticated
     ? <button type="button" className="btn-header-icon" onClick={onAdmin}><LogOut size={18} /><span>{t.logout}</span></button>
     : <button type="button" className="btn-header-icon" onClick={onAdmin}><LogIn size={16} /><span>{t.login}</span></button>
+  // Page links (home only). There are no separate Categories / About Us / Contact pages, so each opens its
+  // section of this page; the link of the section on screen is marked active. Phones/tablets: hamburger menu.
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<string | null>(null)
+  const headerRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!home) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    const onDown = (e: PointerEvent) => { if (headerRef.current && !headerRef.current.contains(e.target as Node)) setMenuOpen(false) }
+    const onScroll = () => setActiveSection((cur) => {
+      if (!cur) return cur
+      const r = document.getElementById(cur)?.getBoundingClientRect()
+      return r && r.bottom > 0 && r.top < window.innerHeight ? cur : null
+    })
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); window.removeEventListener('scroll', onScroll) }
+  }, [home])
   const navLink = (id: string, icon: React.ReactNode, label: string) => (
-    <a href={`#${id}`} className="header-nav-link" onClick={(e) => { e.preventDefault(); scrollToSection(id) }}>{icon}<span>{label}</span></a>
+    <a href={`#${id}`} className={`header-nav-link${activeSection === id ? ' is-active' : ''}`} aria-current={activeSection === id ? 'location' : undefined}
+      onClick={(e) => { e.preventDefault(); setMenuOpen(false); scrollToSection(id); window.setTimeout(() => setActiveSection(id), 50) }}>{icon}<span>{label}</span></a>
   )
 
   return (
@@ -1293,7 +1313,7 @@ function PortalHeader({
         {loginButton && <div className="top-info-login">{loginButton}</div>}
       </div>
     )}
-    <header className={`app-header${home ? ' app-header--home' : ''}`}>
+    <header ref={headerRef} className={`app-header${home ? ' app-header--home' : ''}${menuOpen ? ' is-menu-open' : ''}`}>
       <div className="header-brand">
         <div className="header-logo">
           <img className="header-logo-full" src="/brand/rashanmart-logo-notag.png" alt="RashanMart" />
@@ -1302,15 +1322,10 @@ function PortalHeader({
         <div className="header-brand-text">
           <p className="header-eyebrow">RashanMart</p>
           <h1 className="header-title">{t.brand}</h1>
-          <span className="header-sub">{t.company}</span>
-          <span className="rm-strip rm-strip--light">
-            <span className="rm-strip-main"><i className="rm-strip-rule" aria-hidden="true" /><span>{language === 'ur' ? 'چاول • دالیں • مصالحے • آٹا • تیل' : 'RICE • PULSES • SPICES • FLOUR • OIL'}</span><i className="rm-strip-rule" aria-hidden="true" /></span>
-            <span className="rm-strip-sub">{language === 'ur' ? '• اعلیٰ معیار • ہول سیل ریٹ • ہوم ڈیلیوری •' : '• Premium Quality • Wholesale Rates • Home Delivery •'}</span>
-          </span>
         </div>
       </div>
       {home && (
-        <nav className="header-nav" aria-label={ur ? 'صفحہ' : 'Page'}>
+        <nav className="header-nav" id="header-nav" aria-label={ur ? 'صفحہ' : 'Page'}>
           {navLink('categories', <LayoutGrid size={16} aria-hidden="true" />, ur ? 'اقسام' : 'Categories')}
           {navLink('about-us', <Info size={16} aria-hidden="true" />, ur ? 'ہمارے بارے میں' : 'About Us')}
           {navLink('contact', <Mail size={16} aria-hidden="true" />, ur ? 'رابطہ' : 'Contact')}
@@ -1329,6 +1344,12 @@ function PortalHeader({
           <Languages size={17} />
           <span>{t.switch}</span>
         </button>
+        {home && (
+          <button type="button" className="header-menu-btn" aria-expanded={menuOpen} aria-controls="header-nav"
+            aria-label={menuOpen ? (ur ? 'مینو بند کریں' : 'Close menu') : (ur ? 'مینو کھولیں' : 'Open menu')} onClick={() => setMenuOpen((o) => !o)}>
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        )}
       </div>
     </header>
     {showConnection && <ConnectionStatus ur={language === 'ur'} />}
