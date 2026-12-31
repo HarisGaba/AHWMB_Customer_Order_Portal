@@ -3006,7 +3006,6 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
   .top-info-extra { display:none !important; }
   .top-info-login .btn-header-icon { min-height:30px !important; padding:3px 10px !important; font-size:12px; }
 }
-@media (min-width:768px) and (max-width:1000px) { .top-info-extra:last-child { display:none !important; } }
 .app-header { min-height:0 !important; padding-top:7px !important; padding-bottom:7px !important; row-gap:8px !important; }
 .header-logo { height:50px !important; }
 .header-brand { gap:12px; }

@@ -5,7 +5,7 @@ import {
   AlertCircle, Check, ChevronDown, FileDown, Info, Languages, LogIn, LogOut,
   MapPin, MessageCircle, Navigation, PackageCheck, Phone, Plus,
   ReceiptText, RefreshCw, Send, ShoppingBag, Trash2, UserRound, X,
-  Truck, ShieldCheck, Headphones, Tag, Handshake, LayoutGrid, Mail, Menu,
+  Truck, ShieldCheck, Headphones, Tag, LayoutGrid, Mail, Menu,
 } from 'lucide-react'
 import { checkClient, clientFor, openPosFromPortal, signOutEverywhere, supabase } from './lib/supabase'
 import { isMobileDevice, openPrintTab, printDocument } from './lib/print'
@@ -1306,8 +1306,7 @@ function PortalHeader({
     {home && (
       <div className="top-info-bar" dir={ur ? 'rtl' : 'ltr'}>
         <ul className="top-info-list">
-          <li><Truck size={15} aria-hidden="true" /><span>{ur ? 'Rs. 2000 سے زائد آرڈر پر مفت ڈیلیوری' : 'Free Delivery on Orders Above Rs. 2000'}</span></li>
-          <li className="top-info-extra"><ShieldCheck size={15} aria-hidden="true" /><span>{ur ? 'اعلیٰ معیار کی ضمانت' : 'Premium Quality Guaranteed'}</span></li>
+          <li><ShieldCheck size={15} aria-hidden="true" /><span>{ur ? 'اعلیٰ معیار کی ضمانت' : 'Premium Quality Guaranteed'}</span></li>
           <li className="top-info-extra"><Headphones size={15} aria-hidden="true" /><span>{ur ? '24/7 کسٹمر سپورٹ' : '24/7 Customer Support'}</span></li>
         </ul>
         {loginButton && <div className="top-info-login">{loginButton}</div>}
@@ -1366,9 +1365,8 @@ function TrustMarquee({ ur }: { ur: boolean }) {
     [<ShieldCheck size={22} />, ur ? 'اعلیٰ معیار' : 'Premium Quality'],
     [<Tag size={22} />, ur ? 'ہمیشہ بہترین قیمت' : 'Best Prices Always'],
     [<Headphones size={22} />, ur ? '24/7 کسٹمر سپورٹ' : '24/7 Customer Support'],
-    [<Handshake size={22} />, ur ? 'ہزاروں کا اعتماد' : 'Trusted by Thousands'],
   ]
-  // One group = the five items three times (wider than any screen); the track holds two identical groups and
+  // One group = the four items three times (wider than any screen); the track holds two identical groups and
   // slides by exactly one group, so the loop never shows a gap or a jump.
   const group = (copy: number) => (
     <ul className="trust-marquee-group" aria-hidden={copy > 0 || undefined}>
