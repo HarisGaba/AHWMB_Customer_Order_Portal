@@ -3473,3 +3473,15 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
   .app-header--home .header-title { font-size:16px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .app-header--home .header-nav { transition:none !important; } }
+
+/* Product line under the tagline: one tight line that fits inside the logo's height, so the header does not grow.
+   Hidden on phones (their header already shows RASHANMART + title + tagline next to a smaller logo). */
+.header-cats { display:none; }
+@media (min-width:721px) {
+  .header-brand-text .header-title { line-height:1.02 !important; }
+  .header-brand-text .header-sub { margin-top:1px; font-size:12px !important; line-height:1.12 !important; }
+  .header-cats { display:block; margin-top:1px; color:#124019; opacity:.82; font-size:10.5px; font-weight:800; line-height:1.1; letter-spacing:.08em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rtl-mode .header-brand-text .header-title { line-height:1.08 !important; }
+  .rtl-mode .header-brand-text .header-sub { font-size:11px !important; line-height:1.25 !important; margin-top:0; }
+  .rtl-mode .header-cats { font-family:var(--font-urdu); font-size:10.5px; font-weight:700; letter-spacing:0; line-height:1.15; margin-top:0; }
+}

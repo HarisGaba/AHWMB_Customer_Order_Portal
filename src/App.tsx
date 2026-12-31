@@ -1322,6 +1322,7 @@ function PortalHeader({
           <p className="header-eyebrow">RashanMart</p>
           <h1 className="header-title">{t.brand}</h1>
           <span className="header-sub">{t.company}</span>
+          <span className="header-cats">{language === 'ur' ? 'چاول • دالیں • مصالحے • آٹا • تیل' : 'RICE • PULSES • SPICES • FLOUR • OIL'}</span>
         </div>
       </div>
       {home && (
