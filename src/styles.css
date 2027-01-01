@@ -3524,3 +3524,18 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .about-modal-body li::marker { color:#f26e03; }
 .about-modal-body strong { color:#124019; font-weight:800; }
 .about-modal-body .about-modal-tagline { margin:18px 0 12px; padding:12px 14px; border-left:4px solid #f26e03; border-radius:8px; background:#f2f7ee; color:#124019; font-weight:800; }
+
+/* Header "Contact" modal */
+.cat-modal.contact-modal { width:min(460px,100%); }
+.contact-modal .cat-modal-close { height:38px; min-height:0; }
+.contact-modal-phone { display:flex; align-items:center; justify-content:center; gap:14px; padding:18px 14px; border:1px solid #b9d3a8; border-radius:14px; background:#f2f7ee; }
+.contact-modal-phone strong { color:#124019; font-size:clamp(20px,6vw,26px); font-weight:900; white-space:nowrap; font-variant-numeric:tabular-nums; user-select:all; }
+.contact-modal-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.contact-modal-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 12px; border:1px solid transparent; border-radius:12px; font:inherit; font-size:15px; font-weight:800; text-decoration:none; cursor:pointer; transition:background .15s, border-color .15s; }
+.contact-modal-btn:focus-visible { outline:2px solid #f26e03; outline-offset:2px; }
+.contact-modal-btn--call { background:#18561f; color:#ffffff; }
+.contact-modal-btn--call:hover { background:#124019; color:#ffffff; }
+.contact-modal-btn--wa { background:#0b7a5b; color:#ffffff; }
+.contact-modal-btn--wa:hover { background:#086349; color:#ffffff; }
+.contact-modal-btn--copy { grid-column:1 / -1; background:#ffffff; border-color:#d6e4cc; color:#124019; }
+.contact-modal-btn--copy:hover, .contact-modal-btn--copy.is-copied { background:#eef6e8; border-color:#b9d3a8; }

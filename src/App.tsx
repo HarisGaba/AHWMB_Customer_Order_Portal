@@ -6,7 +6,7 @@ import {
   MapPin, MessageCircle, Navigation, PackageCheck, Phone, Plus,
   ReceiptText, RefreshCw, Send, ShoppingBag, Trash2, UserRound, X,
   Truck, ShieldCheck, Headphones, Tag, LayoutGrid, Mail, Menu,
-  CookingPot, Bean, Flame, Wheat, Sprout, Nut, Droplets, ChevronRight,
+  CookingPot, Bean, Flame, Wheat, Sprout, Nut, Droplets, ChevronRight, Copy,
 } from 'lucide-react'
 import { checkClient, clientFor, openPosFromPortal, signOutEverywhere, supabase } from './lib/supabase'
 import { isMobileDevice, openPrintTab, printDocument } from './lib/print'
@@ -1300,17 +1300,18 @@ function PortalHeader({
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); window.removeEventListener('scroll', onScroll) }
   }, [home])
-  // Categories and About Us open modals; Contact scrolls to its section as before.
+  // Categories, About Us and Contact each open a modal (the footer keeps its own About / Contact blocks).
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
   const navLink = (id: string, icon: React.ReactNode, label: string) => (
     <a href={`#${id}`} className={`header-nav-link${activeSection === id ? ' is-active' : ''}`} aria-current={activeSection === id ? 'location' : undefined}
-      aria-haspopup={id === 'categories' || id === 'about-us' ? 'dialog' : undefined}
+      aria-haspopup="dialog"
       onClick={(e) => {
         e.preventDefault(); setMenuOpen(false)
-        if (id === 'categories') { setCategoriesOpen(true); return }
-        if (id === 'about-us') { setAboutOpen(true); return }
-        scrollToSection(id); window.setTimeout(() => setActiveSection(id), 50)
+        if (id === 'categories') setCategoriesOpen(true)
+        else if (id === 'about-us') setAboutOpen(true)
+        else setContactOpen(true)
       }}>{icon}<span>{label}</span></a>
   )
 
@@ -1368,6 +1369,7 @@ function PortalHeader({
     </header>
     {showConnection && <ConnectionStatus ur={language === 'ur'} />}
     <InstallBanner language={language} />
+    {home && contactOpen && <ContactModal ur={ur} onClose={() => setContactOpen(false)} />}
     {home && aboutOpen && <AboutModal ur={ur} onClose={() => setAboutOpen(false)} />}
     {home && categoriesOpen && <CategoriesModal ur={ur} onClose={() => setCategoriesOpen(false)}
       onPick={(key) => { setCategoriesOpen(false); window.setTimeout(() => { setActiveSection('categories'); window.dispatchEvent(new CustomEvent('rm:pick-category', { detail: key })) }, 30) }} />}
@@ -1403,7 +1405,7 @@ function useModalBehaviour(panelRef: React.RefObject<HTMLDivElement | null>, onC
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return }
       if (e.key !== 'Tab' || !panelRef.current) return
-      const items = [...panelRef.current.querySelectorAll<HTMLElement>('button, [tabindex="0"]')]
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]')]
       const first = items[0], last = items[items.length - 1]
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
@@ -1488,6 +1490,48 @@ function AboutModal({ ur, onClose }: { ur: boolean; onClose: () => void }) {
           </ul>
           <p className="about-modal-tagline"><em>Rashan Mart – Bringing Quality Groceries Closer to Your Home.</em></p>
           <p>Thank you for choosing Rashan Mart. We look forward to becoming a trusted part of your everyday shopping.</p>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+// ─── Contact Us (home page) ───────────────────────────────────────────────────
+/** Same message and number as the page footer, with Call / WhatsApp / Copy actions. */
+function ContactModal({ ur, onClose }: { ur: boolean; onClose: () => void }) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  useModalBehaviour(panelRef, onClose, '.cat-modal-close')
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  useEffect(() => {
+    if (copyState === 'idle') return
+    const timer = window.setTimeout(() => setCopyState('idle'), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copyState])
+  const copyNumber = async () => {
+    try { await navigator.clipboard.writeText('+923219229419'); setCopyState('copied') } catch { setCopyState('failed') }
+  }
+  return createPortal(
+    <div className="cat-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div ref={panelRef} className="cat-modal contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" aria-describedby="contact-modal-text" dir="ltr" lang="en">
+        <div className="cat-modal-head">
+          <div>
+            <h2 id="contact-modal-title">Contact Us</h2>
+            <p id="contact-modal-text">For any queries or questions, please contact us</p>
+          </div>
+          <button type="button" className="cat-modal-close" onClick={onClose} aria-label={ur ? 'بند کریں' : 'Close'}><X size={20} /></button>
+        </div>
+        <div className="contact-modal-phone">
+          <span className="cat-modal-icon"><Phone size={22} aria-hidden="true" /></span>
+          <strong>+92 321 9229419</strong>
+        </div>
+        <div className="contact-modal-actions">
+          <a className="contact-modal-btn contact-modal-btn--call" href="tel:+923219229419"><Phone size={18} aria-hidden="true" />Call Now</a>
+          <a className="contact-modal-btn contact-modal-btn--wa" href="https://wa.me/923219229419" target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>
+          <button type="button" className={`contact-modal-btn contact-modal-btn--copy${copyState === 'copied' ? ' is-copied' : ''}`} onClick={() => void copyNumber()}>
+            {copyState === 'copied' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+            <span aria-live="polite">{copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Could not copy' : 'Copy Number'}</span>
+          </button>
         </div>
       </div>
     </div>,
