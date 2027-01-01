@@ -1321,7 +1321,6 @@ function PortalHeader({
       <div className="top-info-bar" dir={ur ? 'rtl' : 'ltr'}>
         <ul className="top-info-list">
           <li><ShieldCheck size={15} aria-hidden="true" /><span>{ur ? 'اعلیٰ معیار کی ضمانت' : 'Premium Quality Guaranteed'}</span></li>
-          <li className="top-info-extra"><Headphones size={15} aria-hidden="true" /><span>{ur ? '24/7 کسٹمر سپورٹ' : '24/7 Customer Support'}</span></li>
         </ul>
         {loginButton && <div className="top-info-login">{loginButton}</div>}
       </div>
@@ -1689,8 +1688,8 @@ function CustomerPage({
       group.push(product)
       groups.set(product.category, group)
     })
-    // Fixed order: RICE, PULSES, SPICES, WHEAT, DRY FRUITS, SEEDS, then any new categories, EXTRA ITEMS always last.
-    const ORDER = ['RICE', 'PULSES', 'SPICES', 'WHEAT', 'DRY FRUITS', 'SEEDS']
+    // Fixed order: RICE, PULSES, SPICES, WHEAT, DRY FRUITS, SEEDS, OIL, then any new categories, EXTRA ITEMS always last.
+    const ORDER = ['RICE', 'PULSES', 'SPICES', 'WHEAT', 'DRY FRUITS', 'SEEDS', 'OIL']
     const key = categoryKey
     const rank = (c: string) => key(c) === 'EXTRA ITEMS' ? 1000 : ORDER.includes(key(c)) ? ORDER.indexOf(key(c)) : 500
     return [...groups.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
@@ -1704,14 +1703,14 @@ function CustomerPage({
       const group = document.querySelector<HTMLElement>(`.catalog-group[data-category-key="${key}"]`)
       const word = new RegExp(`\\b${key.toLowerCase().replace(/s$/, '')}`, 'i')
       const targets = group ? [group] : [...document.querySelectorAll<HTMLElement>('#categories .catalog-item-btn')].filter(b => word.test(b.textContent || ''))
-      if (!targets.length) { setCatalogSearch(key.toLowerCase()); setCatalogOpen(true); scrollToSection('categories'); return }
+      if (!targets.length) { scrollToSection('categories'); addToast(language === 'ur' ? 'اس قسم میں ابھی کوئی سامان نہیں' : 'No products in this category yet', 'info'); return }
       scrollToElement(targets[0])
       targets.forEach(t => { t.classList.remove('is-picked'); void t.offsetWidth; t.classList.add('is-picked') })
       window.setTimeout(() => targets.forEach(t => t.classList.remove('is-picked')), 2400)
     }
     window.addEventListener('rm:pick-category', onPick)
     return () => window.removeEventListener('rm:pick-category', onPick)
-  }, [])
+  }, [language, addToast])
 
   const addCatalogProduct = (productName: string) => {
     setRows(current => {
@@ -3116,7 +3115,9 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
     if (res.error) throw res.error
     if (!res.data?.length) throw new Error('Not deleted: this login is not allowed to change products. Log in as an admin.')
   }
+  // OIL is always offered, even before the first oil product is saved.
   const visibleCategories = categories.filter(c => c !== HIDDEN_CATEGORY)
+  if (!visibleCategories.some(c => categoryKey(c) === 'OIL')) visibleCategories.push('OIL')
 
   const addProduct = async () => {
     const trimmedName = name.trim()
