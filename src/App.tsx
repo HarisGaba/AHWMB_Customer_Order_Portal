@@ -11,7 +11,7 @@ import {
 import { checkClient, clientFor, openPosFromPortal, signOutEverywhere, supabase } from './lib/supabase'
 import { isMobileDevice, openPrintTab, printDocument } from './lib/print'
 import { can, fetchAccess, hasPortalAccess, hasPosAccess, homePathFor, useLiveAccess, type Access, type Permission } from './lib/access'
-import { calculateFinancials, calculateLineTotal, multiplyCurrency, roundCurrency, PRODUCT_CATALOG, sumLineTotals, type CatalogProduct } from './lib/pricing'
+import { calculateFinancials, calculateLineTotal, canonicalCategory, multiplyCurrency, roundCurrency, PRODUCT_CATALOG, sumLineTotals, type CatalogProduct } from './lib/pricing'
 import { validOrderQuantity, validCustomerUnit } from './lib/orderValidation'
 import { ConnectionStatus } from './components/ConnectionStatus'
 import { searchOrders } from './lib/searchOrders'
@@ -53,6 +53,7 @@ const buildCatalog = (local: CatalogProduct[] = readLocalProducts(), rows: DbPro
   const activeNames = new Set(active.map(p => p.name.trim().toLowerCase()))
   return [...active, ...[...PRODUCT_CATALOG, ...local].filter(p => !hidden.has(p.name.trim().toLowerCase()) && !activeNames.has(p.name.trim().toLowerCase()))]
     .filter((p, i, all) => all.findIndex(x => x.name.trim().toLowerCase() === p.name.trim().toLowerCase()) === i)
+    .map(p => ({ ...p, category: canonicalCategory(p.category) })) // older WHEAT / OIL rows show under the current names
 }
 /** Load database products (with edit/delete info when the 20261130 update is installed). */
 const loadDbProducts = async (): Promise<boolean> => {
@@ -1381,13 +1382,13 @@ const SHOP_CATEGORIES = [
   { key: 'RICE', en: 'Rice', ur: 'چاول', Icon: CookingPot },
   { key: 'PULSES', en: 'Pulses', ur: 'دالیں', Icon: Bean },
   { key: 'SPICES', en: 'Spices', ur: 'مصالحے', Icon: Flame },
-  { key: 'WHEAT', en: 'Wheat', ur: 'گندم', Icon: Wheat },
+  { key: 'WHEAT', en: 'Wheat & Flour', ur: 'گندم اور آٹا', Icon: Wheat },
   { key: 'SEEDS', en: 'Seeds', ur: 'بیج', Icon: Sprout },
   { key: 'DRY FRUITS', en: 'Dry Fruits', ur: 'خشک میوہ جات', Icon: Nut },
-  { key: 'OIL', en: 'Oil', ur: 'تیل', Icon: Droplets },
+  { key: 'OIL', en: 'Oil & Ghee', ur: 'تیل اور گھی', Icon: Droplets },
 ] as const
-/** Normalised category key ("Dry Fruit", "dryfruits" → "DRY FRUITS"). */
-const categoryKey = (c: string) => c.trim().toUpperCase().replace(/^DRYFRUITS?$|^DRY FRUIT$/, 'DRY FRUITS')
+/** Normalised category key ("Dry Fruit", "dryfruits" → "DRY FRUITS"; "Wheat & Flour", "flour" → "WHEAT"; "Oil & Ghee", "ghee" → "OIL"). */
+const categoryKey = (c: string) => canonicalCategory(c).replace(/^Wheat & Flour$/, 'WHEAT').replace(/^Oil & Ghee$/, 'OIL').trim().toUpperCase().replace(/^DRYFRUITS?$|^DRY FRUIT$/, 'DRY FRUITS')
 
 /** Shared modal behaviour: Escape closes, focus stays inside and returns to the opener, page scroll is locked without a layout shift. */
 function useModalBehaviour(panelRef: React.RefObject<HTMLDivElement | null>, onClose: () => void, firstFocus: string) {
@@ -1688,7 +1689,7 @@ function CustomerPage({
       group.push(product)
       groups.set(product.category, group)
     })
-    // Fixed order: RICE, PULSES, SPICES, WHEAT, DRY FRUITS, SEEDS, OIL, then any new categories, EXTRA ITEMS always last.
+    // Fixed order: RICE, PULSES, SPICES, Wheat & Flour, DRY FRUITS, SEEDS, Oil & Ghee, then any new categories, EXTRA ITEMS always last.
     const ORDER = ['RICE', 'PULSES', 'SPICES', 'WHEAT', 'DRY FRUITS', 'SEEDS', 'OIL']
     const key = categoryKey
     const rank = (c: string) => key(c) === 'EXTRA ITEMS' ? 1000 : ORDER.includes(key(c)) ? ORDER.indexOf(key(c)) : 500
@@ -1701,7 +1702,7 @@ function CustomerPage({
     const onPick = (e: Event) => {
       const key = String((e as CustomEvent).detail || '')
       const group = document.querySelector<HTMLElement>(`.catalog-group[data-category-key="${key}"]`)
-      const word = new RegExp(`\\b${key.toLowerCase().replace(/s$/, '')}`, 'i')
+      const word = new RegExp(`\\b(${key === 'OIL' ? 'oil|ghee' : key.toLowerCase().replace(/s$/, '')})`, 'i')
       const targets = group ? [group] : [...document.querySelectorAll<HTMLElement>('#categories .catalog-item-btn')].filter(b => word.test(b.textContent || ''))
       if (!targets.length) { scrollToSection('categories'); addToast(language === 'ur' ? 'اس قسم میں ابھی کوئی سامان نہیں' : 'No products in this category yet', 'info'); return }
       scrollToElement(targets[0])
@@ -3115,9 +3116,9 @@ export function AdminProducts({ onChanged }: { onChanged: () => void }) {
     if (res.error) throw res.error
     if (!res.data?.length) throw new Error('Not deleted: this login is not allowed to change products. Log in as an admin.')
   }
-  // OIL is always offered, even before the first oil product is saved.
+  // Oil & Ghee is always offered, even before the first oil product is saved.
   const visibleCategories = categories.filter(c => c !== HIDDEN_CATEGORY)
-  if (!visibleCategories.some(c => categoryKey(c) === 'OIL')) visibleCategories.push('OIL')
+  if (!visibleCategories.some(c => categoryKey(c) === 'OIL')) visibleCategories.push('Oil & Ghee')
 
   const addProduct = async () => {
     const trimmedName = name.trim()

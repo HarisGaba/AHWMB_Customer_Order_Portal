@@ -55,15 +55,15 @@ export const PRODUCT_CATALOG: readonly CatalogProduct[] = [
   { category: 'SPICES', name: 'Kala Zeera' },
   { category: 'SPICES', name: 'Choti Elaichi' },
   { category: 'SPICES', name: 'Bari Elaichi' },
-  { category: 'WHEAT', name: 'Gandum Sabut' },
-  { category: 'WHEAT', name: 'Gandum Dalia' },
-  { category: 'WHEAT', name: 'Jao Sabut' },
-  { category: 'WHEAT', name: 'Jao Dalia' },
-  { category: 'WHEAT', name: 'Jao oats' },
-  { category: 'WHEAT', name: 'Gandum oats' },
-  { category: 'WHEAT', name: 'Suji' },
-  { category: 'WHEAT', name: 'Maida' },
-  { category: 'WHEAT', name: 'Besan' },
+  { category: 'Wheat & Flour', name: 'Gandum Sabut' },
+  { category: 'Wheat & Flour', name: 'Gandum Dalia' },
+  { category: 'Wheat & Flour', name: 'Jao Sabut' },
+  { category: 'Wheat & Flour', name: 'Jao Dalia' },
+  { category: 'Wheat & Flour', name: 'Jao oats' },
+  { category: 'Wheat & Flour', name: 'Gandum oats' },
+  { category: 'Wheat & Flour', name: 'Suji' },
+  { category: 'Wheat & Flour', name: 'Maida' },
+  { category: 'Wheat & Flour', name: 'Besan' },
   { category: 'DRY FRUITS', name: 'Badaam' },
   { category: 'DRY FRUITS', name: 'Kaju (salted)' },
   { category: 'DRY FRUITS', name: 'Kaju (unsalted)' },
@@ -90,6 +90,15 @@ export const PRODUCT_CATALOG: readonly CatalogProduct[] = [
   { category: 'EXTRA ITEMS', name: 'Oil' },
   { category: 'EXTRA ITEMS', name: 'Honey' },
 ] as const
+
+/** One name per category: older saved values (wheat, flour, atta / oil, ghee, any capitals) read as the current names.
+ *  Display/grouping only; saved rows are not rewritten. Other categories are returned unchanged. */
+export const canonicalCategory = (category: string): string => {
+  const c = String(category ?? '').trim()
+  if (/^(wheat|flour|atta|wheat\s*(&|and|\/)\s*flour)$/i.test(c)) return 'Wheat & Flour'
+  if (/^(oils?|ghee|oils?\s*(&|and|\/)\s*ghee)$/i.test(c)) return 'Oil & Ghee'
+  return category
+}
 
 export type PricedQuantity = {
   quantity_value: number

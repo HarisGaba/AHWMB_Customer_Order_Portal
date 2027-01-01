@@ -3497,7 +3497,7 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .cat-modal-card:hover, .cat-modal-card:focus-visible { background:#eef6e8; border-color:#18561f; box-shadow:0 6px 16px rgba(18,64,25,.12); transform:translateY(-1px); outline:none; }
 .cat-modal-card:focus-visible { box-shadow:0 0 0 2px #f26e03; }
 .cat-modal-icon { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border-radius:11px; background:#18561f; color:#ffd88a; }
-.cat-modal-name { flex:1 1 auto; min-width:0; font-size:16px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cat-modal-name { flex:1 1 auto; min-width:0; font-size:16px; font-weight:800; line-height:1.25; overflow-wrap:break-word; }
 .cat-modal-arrow { flex:0 0 auto; color:#f26e03; }
 [dir="rtl"] .cat-modal-arrow { transform:scaleX(-1); }
 [dir="rtl"] .cat-modal-name, [dir="rtl"] .cat-modal-head h2, [dir="rtl"] .cat-modal-head p { font-family:var(--font-urdu); line-height:1.6; }
