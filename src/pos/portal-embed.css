@@ -3073,5 +3073,18 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 @media (max-width:420px) { .cat-modal-grid { grid-template-columns:1fr; } .cat-modal-card { padding:10px 12px; } }
 @media (prefers-reduced-motion: reduce) { .cat-modal-backdrop, .cat-modal { animation:none; } .cat-modal-card { transition:none; } }
 .catalog-group.is-picked, .catalog-item-btn.is-picked { animation:catPicked 2.4s ease-out; }
+.cat-modal.about-modal { width:min(680px,100%); display:flex; flex-direction:column; overflow:hidden; padding:0; }
+.about-modal .cat-modal-head { flex:0 0 auto; margin:0; padding:16px 18px 14px; border-bottom:1px solid #d6e4cc; }
+.about-modal .cat-modal-close { height:38px; min-height:0; }
+.about-modal-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 18px 20px; color:#26331f; font-size:15px; line-height:1.65; overflow-wrap:anywhere; }
+.about-modal-body:focus-visible { outline:2px solid #f26e03; outline-offset:-2px; }
+.about-modal-body p { margin:0 0 12px; }
+.about-modal-body p:last-child { margin-bottom:0; }
+.about-modal-body h3 { margin:18px 0 8px; font-size:17px; font-weight:900; color:#124019; }
+.about-modal-body ul { margin:0 0 12px; padding-left:20px; list-style:disc; }
+.about-modal-body li { margin:0 0 6px; }
+.about-modal-body li::marker { color:#f26e03; }
+.about-modal-body strong { color:#124019; font-weight:800; }
+.about-modal-body .about-modal-tagline { margin:18px 0 12px; padding:12px 14px; border-left:4px solid #f26e03; border-radius:8px; background:#f2f7ee; color:#124019; font-weight:800; }
 & { min-height: 0; overflow-x: visible; background: transparent; }
 }

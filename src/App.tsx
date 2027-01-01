@@ -1300,14 +1300,16 @@ function PortalHeader({
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown); window.removeEventListener('scroll', onScroll) }
   }, [home])
-  // Categories opens the category picker (a modal); About Us / Contact scroll to their sections as before.
+  // Categories and About Us open modals; Contact scrolls to its section as before.
   const [categoriesOpen, setCategoriesOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const navLink = (id: string, icon: React.ReactNode, label: string) => (
     <a href={`#${id}`} className={`header-nav-link${activeSection === id ? ' is-active' : ''}`} aria-current={activeSection === id ? 'location' : undefined}
-      aria-haspopup={id === 'categories' ? 'dialog' : undefined}
+      aria-haspopup={id === 'categories' || id === 'about-us' ? 'dialog' : undefined}
       onClick={(e) => {
         e.preventDefault(); setMenuOpen(false)
         if (id === 'categories') { setCategoriesOpen(true); return }
+        if (id === 'about-us') { setAboutOpen(true); return }
         scrollToSection(id); window.setTimeout(() => setActiveSection(id), 50)
       }}>{icon}<span>{label}</span></a>
   )
@@ -1366,6 +1368,7 @@ function PortalHeader({
     </header>
     {showConnection && <ConnectionStatus ur={language === 'ur'} />}
     <InstallBanner language={language} />
+    {home && aboutOpen && <AboutModal ur={ur} onClose={() => setAboutOpen(false)} />}
     {home && categoriesOpen && <CategoriesModal ur={ur} onClose={() => setCategoriesOpen(false)}
       onPick={(key) => { setCategoriesOpen(false); window.setTimeout(() => { setActiveSection('categories'); window.dispatchEvent(new CustomEvent('rm:pick-category', { detail: key })) }, 30) }} />}
     </>
@@ -1385,9 +1388,8 @@ const SHOP_CATEGORIES = [
 /** Normalised category key ("Dry Fruit", "dryfruits" → "DRY FRUITS"). */
 const categoryKey = (c: string) => c.trim().toUpperCase().replace(/^DRYFRUITS?$|^DRY FRUIT$/, 'DRY FRUITS')
 
-/** Modal with the 7 shop categories: X, backdrop click and Escape close it; focus stays inside; page scroll is locked without a layout shift. */
-function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => void; onPick: (key: string) => void }) {
-  const panelRef = useRef<HTMLDivElement>(null)
+/** Shared modal behaviour: Escape closes, focus stays inside and returns to the opener, page scroll is locked without a layout shift. */
+function useModalBehaviour(panelRef: React.RefObject<HTMLDivElement | null>, onClose: () => void, firstFocus: string) {
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   useEffect(() => {
@@ -1397,11 +1399,11 @@ function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => 
     const prev = { overflow: root.style.overflow, pad: root.style.paddingRight }
     root.style.overflow = 'hidden'
     if (gap > 0) root.style.paddingRight = `${gap}px`
-    panelRef.current?.querySelector<HTMLElement>('.cat-modal-card')?.focus()
+    panelRef.current?.querySelector<HTMLElement>(firstFocus)?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return }
       if (e.key !== 'Tab' || !panelRef.current) return
-      const items = [...panelRef.current.querySelectorAll<HTMLElement>('button')]
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>('button, [tabindex="0"]')]
       const first = items[0], last = items[items.length - 1]
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
@@ -1412,7 +1414,13 @@ function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => 
       root.style.overflow = prev.overflow; root.style.paddingRight = prev.pad
       opener?.focus?.({ preventScroll: true })
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- set up once per opening
+}
+
+/** Modal with the 7 shop categories: X, backdrop click and Escape close it; focus stays inside; page scroll is locked without a layout shift. */
+function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => void; onPick: (key: string) => void }) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  useModalBehaviour(panelRef, onClose, '.cat-modal-card')
   return createPortal(
     <div className="cat-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }} dir={ur ? 'rtl' : 'ltr'}>
       <div ref={panelRef} className="cat-modal" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
@@ -1431,6 +1439,55 @@ function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => 
               <ChevronRight size={18} className="cat-modal-arrow" aria-hidden="true" />
             </button>
           ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+// ─── About Us (home page) ─────────────────────────────────────────────────────
+/** The shop's own "About Rashan Mart" text, word for word (English in both languages). */
+function AboutModal({ ur, onClose }: { ur: boolean; onClose: () => void }) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  useModalBehaviour(panelRef, onClose, '.cat-modal-close')
+  return createPortal(
+    <div className="cat-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div ref={panelRef} className="cat-modal about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" dir="ltr" lang="en">
+        <div className="cat-modal-head">
+          <div>
+            <h2 id="about-modal-title">About Rashan Mart</h2>
+            <p><em>Your Everyday Grocery Partner</em></p>
+          </div>
+          <button type="button" className="cat-modal-close" onClick={onClose} aria-label={ur ? 'بند کریں' : 'Close'}><X size={20} /></button>
+        </div>
+        <div className="about-modal-body" tabIndex={0} role="region" aria-labelledby="about-modal-title">
+          <p>At <strong>Rashan Mart</strong>, we believe that quality groceries are the foundation of every happy home. Our mission is to make everyday grocery shopping simple, convenient, and reliable by bringing essential food products directly to your doorstep.</p>
+          <p>We source our grocery products through trusted suppliers, wholesalers, and established markets, carefully selecting products with a focus on quality, freshness, and value. From everyday essentials to premium grocery items, we aim to provide products that meet the needs of every household.</p>
+          <h3>What We Offer</h3>
+          <p>We provide a wide range of everyday grocery essentials, including:</p>
+          <ul>
+            <li><strong>Rice:</strong> A variety of quality rice for everyday meals and special occasions.</li>
+            <li><strong>Pulses:</strong> Carefully selected daals and legumes.</li>
+            <li><strong>Spices:</strong> Aromatic whole spices and quality spice powders.</li>
+            <li><strong>Flour:</strong> Essential wheat flour and other varieties.</li>
+            <li><strong>Cooking Oil:</strong> Everyday cooking oils.</li>
+            <li><strong>Dry Fruits:</strong> Selected dry fruits for your home and family.</li>
+            <li><strong>Other Grocery Essentials:</strong> A growing range of products to fulfil your daily needs.</li>
+          </ul>
+          <h3>Our Commitment to Quality</h3>
+          <p>Quality is at the heart of everything we do. We believe customers deserve to know what they are buying and where their groceries come from. That's why we focus on responsible sourcing, product selection, proper handling, and maintaining quality standards.</p>
+          <h3>Why Choose Rashan Mart?</h3>
+          <ul>
+            <li>Carefully selected grocery products.</li>
+            <li>Trusted sourcing and supplier relationships.</li>
+            <li>Quality-focused shopping experience.</li>
+            <li>A wide variety of everyday essentials.</li>
+            <li>Convenient online ordering.</li>
+            <li>Customer satisfaction as our priority.</li>
+          </ul>
+          <p className="about-modal-tagline"><em>Rashan Mart – Bringing Quality Groceries Closer to Your Home.</em></p>
+          <p>Thank you for choosing Rashan Mart. We look forward to becoming a trusted part of your everyday shopping.</p>
         </div>
       </div>
     </div>,
