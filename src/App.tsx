@@ -1449,7 +1449,7 @@ function CategoriesModal({ ur, onClose, onPick }: { ur: boolean; onClose: () => 
 }
 
 // ─── About Us (home page) ─────────────────────────────────────────────────────
-/** The shop's own "About Rashan Mart" text, word for word (English in both languages). */
+/** The shop's own "About RashanMart" text, word for word (English in both languages). */
 function AboutModal({ ur, onClose }: { ur: boolean; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null)
   useModalBehaviour(panelRef, onClose, '.cat-modal-close')
@@ -1458,38 +1458,27 @@ function AboutModal({ ur, onClose }: { ur: boolean; onClose: () => void }) {
       <div ref={panelRef} className="cat-modal about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" dir="ltr" lang="en">
         <div className="cat-modal-head">
           <div>
-            <h2 id="about-modal-title">About Rashan Mart</h2>
-            <p><em>Your Everyday Grocery Partner</em></p>
+            <h2 id="about-modal-title">About RashanMart</h2>
+            <p><em>Quality Rashan, Har Ghar Tak.</em></p>
           </div>
           <button type="button" className="cat-modal-close" onClick={onClose} aria-label={ur ? 'بند کریں' : 'Close'}><X size={20} /></button>
         </div>
         <div className="about-modal-body" tabIndex={0} role="region" aria-labelledby="about-modal-title">
-          <p>At <strong>Rashan Mart</strong>, we believe that quality groceries are the foundation of every happy home. Our mission is to make everyday grocery shopping simple, convenient, and reliable by bringing essential food products directly to your doorstep.</p>
-          <p>We source our grocery products through trusted suppliers, wholesalers, and established markets, carefully selecting products with a focus on quality, freshness, and value. From everyday essentials to premium grocery items, we aim to provide products that meet the needs of every household.</p>
+          <p>At <strong>RashanMart</strong>, we believe quality groceries are the foundation of every home. Our goal is to make everyday rashan buying simple, reliable, and budget-friendly by sourcing directly from trusted suppliers and wholesale markets.</p>
           <h3>What We Offer</h3>
-          <p>We provide a wide range of everyday grocery essentials, including:</p>
           <ul>
-            <li><strong>Rice:</strong> A variety of quality rice for everyday meals and special occasions.</li>
-            <li><strong>Pulses:</strong> Carefully selected daals and legumes.</li>
-            <li><strong>Spices:</strong> Aromatic whole spices and quality spice powders.</li>
-            <li><strong>Flour:</strong> Essential wheat flour and other varieties.</li>
-            <li><strong>Cooking Oil:</strong> Everyday cooking oils.</li>
-            <li><strong>Dry Fruits:</strong> Selected dry fruits for your home and family.</li>
-            <li><strong>Other Grocery Essentials:</strong> A growing range of products to fulfil your daily needs.</li>
+            <li>Rice, Pulses, and Spices for daily meals</li>
+            <li>Wheat &amp; Flour and Oil &amp; Ghee for household essentials</li>
+            <li>Dry Fruits and Seeds for added quality and variety</li>
           </ul>
-          <h3>Our Commitment to Quality</h3>
-          <p>Quality is at the heart of everything we do. We believe customers deserve to know what they are buying and where their groceries come from. That's why we focus on responsible sourcing, product selection, proper handling, and maintaining quality standards.</p>
-          <h3>Why Choose Rashan Mart?</h3>
+          <h3>Why Choose RashanMart</h3>
           <ul>
-            <li>Carefully selected grocery products.</li>
-            <li>Trusted sourcing and supplier relationships.</li>
-            <li>Quality-focused shopping experience.</li>
-            <li>A wide variety of everyday essentials.</li>
-            <li>Convenient online ordering.</li>
-            <li>Customer satisfaction as our priority.</li>
+            <li>Trusted wholesale sourcing and consistent freshness</li>
+            <li>Clear pricing and easy online ordering</li>
+            <li>Customer satisfaction as our top priority</li>
+            <li><strong>Return Policy:</strong> Khareeda hua maal wapis ho jaye ga.</li>
           </ul>
-          <p className="about-modal-tagline"><em>Rashan Mart – Bringing Quality Groceries Closer to Your Home.</em></p>
-          <p>Thank you for choosing Rashan Mart. We look forward to becoming a trusted part of your everyday shopping.</p>
+          <p>Thank you for choosing RashanMart.</p>
         </div>
       </div>
     </div>,
