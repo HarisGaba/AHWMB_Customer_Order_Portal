@@ -2965,11 +2965,6 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .btn-submit svg, .btn-print svg, .btn-install svg, .sticky-cart-button svg { color:#ffffff !important; }
 .btn-submit { box-shadow:0 5px 0 #b34f00, 0 10px 26px rgba(242,110,3,.28) !important; }
 .btn-submit:hover, .btn-print:hover { background:#f7892e !important; }
-.top-info-bar { display:flex; align-items:center; justify-content:center; min-height:36px; padding:6px clamp(14px,4vw,56px); background:#124019; color:#ffffff; font-size:13px; font-weight:600; }
-.top-info-list { display:flex; align-items:center; flex-wrap:wrap; gap:4px 0; margin:0; padding:0; list-style:none; min-width:0; }
-.top-info-list li { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
-.top-info-list svg { color:#f7943f; flex:0 0 auto; }
-.rtl-mode .top-info-bar, .top-info-bar[dir="rtl"] { font-family:var(--font-urdu); }
 .header-nav { display:flex; align-items:center; gap:6px; flex:0 1 auto; }
 .header-nav-link { display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border-radius:10px; color:#124019; font-size:15px; font-weight:800; text-decoration:none; white-space:nowrap; border-bottom:2px solid transparent; }
 .header-nav-link svg { color:#18561f; }
@@ -3001,7 +2996,6 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
   .trust-marquee-group li::after { display:none; }
 }
 @media (max-width:767px) {
-  .top-info-bar { font-size:12px; padding:5px 14px; }
 }
 .app-header { min-height:0 !important; padding-top:7px !important; padding-bottom:7px !important; row-gap:8px !important; }
 .header-logo { height:50px !important; }
