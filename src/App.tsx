@@ -1274,7 +1274,7 @@ function PortalHeader({
   customerAccount?: boolean
   /** Customer page: no staff Login button (staff use /admin). */
   hideLogin?: boolean
-  /** Order (home) page: top info bar with Login, and Categories / About Us / Contact links. */
+  /** Order (home) page: top info bar, and Categories / About Us / Contact links. No Login / Logout here: staff use /admin. */
   home?: boolean
 }) {
   const t = copy[language]
@@ -1323,7 +1323,6 @@ function PortalHeader({
         <ul className="top-info-list">
           <li><ShieldCheck size={15} aria-hidden="true" /><span>{ur ? 'اعلیٰ معیار کی ضمانت' : 'Premium Quality Guaranteed'}</span></li>
         </ul>
-        {loginButton && <div className="top-info-login">{loginButton}</div>}
       </div>
     )}
     <header ref={headerRef} className={`app-header${home ? ' app-header--home' : ''}${menuOpen ? ' is-menu-open' : ''}`}>
