@@ -215,6 +215,13 @@ export function PosPage({ active = true }: { active?: boolean }) {
   //   Done:    Enter or P = print bill · N = new sale without a bill · after printing, Enter = new sale
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e: KeyboardEvent) => {
+    // Ctrl+P on the "Sale complete" window prints the bill, not the POS screen behind it.
+    if (stage === "done" && lastSale && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "p") {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) print(lastSale)
+      return
+    }
     if (!stage || e.ctrlKey || e.metaKey || e.altKey) return
     // Typing in the "cash received" box: digits are amounts, not shortcuts. Enter still completes.
     if (e.target instanceof HTMLInputElement && e.key !== "Enter") return

@@ -6,13 +6,11 @@ export function receiptHeightMm(heightPx: number) {
  if (height > 5000) throw new Error('This receipt exceeds the supported 5 metre page length. Shorten item descriptions before printing; the sale is still saved.')
  return Math.max(80, height)
 }
-export function prepareReceiptPage(doc: Document) {
+/** Measures the slip for the one-page PDF made on phones. Printing uses the printer's own paper (see @page in receipt.ts). */
+export function measureReceipt(doc: Document) {
  const content = doc.querySelector<HTMLElement>('.wrap')
  if (!content) throw new Error('Receipt content is missing.')
  const heightPx = Math.max(content.scrollHeight, content.getBoundingClientRect().height)
  const heightMm = receiptHeightMm(heightPx)
- let style = doc.getElementById('receipt-page-size') as HTMLStyleElement | null
- if (!style) { style = doc.createElement('style'); style.id = 'receipt-page-size'; doc.head.appendChild(style) }
- style.textContent = `@page { size: ${RECEIPT_WIDTH_MM}mm ${heightMm}mm; margin: 0; }`
  return { heightPx, heightMm }
 }

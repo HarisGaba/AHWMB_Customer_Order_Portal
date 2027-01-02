@@ -38,15 +38,19 @@ export function receiptHtml(sale: Sale) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=block">
 <style>
   /* 80 mm thermal roll; thermal printers are black-only, so everything is pure black on white. */
-  /* margin 0 leaves the browser no room for its own header (date, title) and footer (URL, "1/1"). */
-  @page { margin: 0; } /* Exact roll height is measured after fonts/images load. */
+  /* The page is the whole paper in the printer with margin 0, so the browser has no room for its own header (date, title)
+     and footer (URL, "1/1"). Never give a fixed page size here: on larger paper the browser centres that page and prints
+     its header/footer in the space left around it. */
+  @page { size: auto; margin: 0mm; }
   @media print { html, body { margin: 0 !important; padding: 0 !important; } }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; color: #000; background: #fff; font: 700 13px/1.45 Arial, "Helvetica Neue", sans-serif; text-rendering: geometricPrecision; -webkit-font-smoothing: none; }
   /* The slip is 80 mm wide and centred: on an 80 mm roll it fills the paper, on wider paper (A4 / PDF) it sits in the middle
      instead of against the left edge. No stray body margins or offsets. */
-  html, body { width: 100%; min-width: 80mm; height: auto; overflow: visible; margin: 0; padding: 0; }
-  .wrap { width: 80mm; max-width: 80mm; padding: 3mm 5mm 5mm; margin: 0 auto; }
+  html, body { width: 100%; height: auto; overflow: visible; margin: 0; padding: 0; }
+  /* Space to the paper edge comes from this padding; it is repeated on every page when a long bill continues.
+     4 mm at the sides; down to 1 mm on 72 mm printable-width drivers, where the printer itself already leaves side space. */
+  .wrap { width: 100%; max-width: 80mm; padding: 6mm clamp(1mm, calc(50% - 35mm), 4mm); margin: 0 auto; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   td, th, .addr, .payrow, .grand, .weight { overflow-wrap: anywhere; }
   tr, .grand, .weight, .policy { break-inside: avoid; page-break-inside: avoid; }
   thead { display: table-row-group; }
@@ -133,7 +137,7 @@ export function receiptHtml(sale: Sale) {
 </div></body></html>`
 }
 
-/** One print job and one measured roll page per complete sale. */
+/** One print job per complete sale. */
 export function printReceipt(sale: Sale) {
   return printDocument(receiptHtml(sale), null, { filename: `receipt-${sale.customerNo}.pdf`, format: "receipt" })
 }

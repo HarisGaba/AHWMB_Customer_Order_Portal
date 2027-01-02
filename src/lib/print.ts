@@ -9,7 +9,7 @@
  * or downloads it. "Print" opens the phone's own print screen as a second option.
  */
 
-import { prepareReceiptPage, RECEIPT_WIDTH_PX } from './receiptLayout'
+import { measureReceipt, RECEIPT_WIDTH_PX } from './receiptLayout'
 
 export const isMobileDevice = () =>
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -29,7 +29,7 @@ export function openPrintTab(): Window | null { return null }
 export function printDocument(html: string, _preparedTab?: Window | null, options: PrintOptions = {}) {
   // Desktop receipts print the receipt page straight from a hidden frame. (They used to go through a PDF shown in
   // the browser's PDF viewer first; when that viewer did not open or print, e.g. Chrome set to download PDFs,
-  // nothing happened.) The receipt has @page margin 0, so Chrome adds no date/URL header or footer.
+  // nothing happened.) The receipt has @page size auto and margin 0, so Chrome adds no date/URL header or footer.
   if (!isMobileDevice()) return printInHiddenFrame(html, options)
   showMobilePreview(html, options)
 }
@@ -111,7 +111,6 @@ function printInHiddenFrame(html: string, options: PrintOptions = {}) {
     let printed = false
     const go = () => {
       if (printed) return
-      if (options.format === 'receipt' && frame.contentDocument) prepareReceiptPage(frame.contentDocument)
       printed = true
       if (!win) return fallback()
       try { win.focus(); win.print() } catch { return fallback() }
@@ -136,7 +135,7 @@ async function htmlToPdf(html: string, format: 'a4' | 'a5' | 'receipt'): Promise
     await loaded
     const doc = frame.contentDocument!
     await frameReady(doc)
-    const receipt = format === 'receipt' ? prepareReceiptPage(doc) : null
+    const receipt = format === 'receipt' ? measureReceipt(doc) : null
     const height = receipt ? Math.ceil(receipt.heightPx) : Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight)
     frame.style.height = `${height}px`
     const SCALE = 3 // sharp text in the PDF
@@ -249,11 +248,11 @@ function showMobilePreview(html: string, { filename, format = 'a4', pdf: buildPd
   overlay.querySelector<HTMLButtonElement>('.close')!.onclick = close
   const printButton = overlay.querySelector<HTMLButtonElement>('.print')!
   printButton.disabled = true
-  frame.onload = () => { void frameReady(frame.contentDocument).then(() => { if (format === 'receipt' && frame.contentDocument) prepareReceiptPage(frame.contentDocument); printButton.disabled = false }).catch(error => {
+  frame.onload = () => { void frameReady(frame.contentDocument).then(() => { printButton.disabled = false }).catch(error => {
     const hint = overlay.querySelector<HTMLElement>('.ahw-print-hint')
     if (hint) hint.textContent = `Print preparation failed: ${error instanceof Error ? error.message : 'Please retry.'} Your saved data is unchanged.`
   }) }
-  printButton.onclick = () => { if (format === 'receipt' && frame.contentDocument) prepareReceiptPage(frame.contentDocument); frame.contentWindow?.focus(); frame.contentWindow?.print() }
+  printButton.onclick = () => { frame.contentWindow?.focus(); frame.contentWindow?.print() }
 
   // The file is made now, so the tap on Share opens the share sheet straight away
   // (phones only allow sharing directly after a tap).
