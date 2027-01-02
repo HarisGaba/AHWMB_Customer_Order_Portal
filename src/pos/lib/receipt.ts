@@ -14,6 +14,8 @@ export function receiptHtml(sale: Sale) {
   const safeSale = { ...sale, lines, total } as Sale
   // Previous balance (old dues) + this sale = Total Amount; Balance = Total Amount - Paid.
   const { previous, totalDue, paid, balance } = receiptSummary(safeSale)
+  // No old dues on this sale: "Previous Balance" and "Total Amount" (same as TOTAL) are left out of the slip.
+  const hasPreviousBalance = Number(previous || 0) > 0
   const payment = String(sale.payment ?? "cash").toUpperCase()
   const mark = new URL(SHOP.receiptMark, window.location.origin).href
   // Two lines per item: English name + Qty/Rate/Amount on line 1, Urdu name on line 2.
@@ -123,8 +125,8 @@ export function receiptHtml(sale: Sale) {
   <div class="payrow"><span>Payment</span><span class="pay">${esc(payment)}</span></div>
   <div class="grand"><span>TOTAL</span><span${fit(fmt(total), 44, 18)}>${fmt(total)}</span></div>
   <div class="settle">
-    <div><span>Previous Balance <span class="lbl-ur" dir="rtl" lang="ur">پرانا بقایا</span></span><span${fit(fmt(previous), 22, 13.5)}>${fmt(previous)}</span></div>
-    <div><span>Total Amount <span class="lbl-ur" dir="rtl" lang="ur">کل رقم</span></span><span${fit(fmt(totalDue), 29, 13.5)}>${fmt(totalDue)}</span></div>
+    ${hasPreviousBalance ? `<div><span>Previous Balance <span class="lbl-ur" dir="rtl" lang="ur">پرانا بقایا</span></span><span${fit(fmt(previous), 22, 13.5)}>${fmt(previous)}</span></div>
+    <div><span>Total Amount <span class="lbl-ur" dir="rtl" lang="ur">کل رقم</span></span><span${fit(fmt(totalDue), 29, 13.5)}>${fmt(totalDue)}</span></div>` : ""}
     <div><span>Paid <span class="lbl-ur" dir="rtl" lang="ur">ادا شدہ</span></span><span${fit(fmt(paid), 31, 13.5)}>${fmt(paid)}</span></div>
     <div class="bal"><span>Balance <span class="lbl-ur" dir="rtl" lang="ur">بقایا</span></span><span${fit(fmt(balance), 31, 15.5)}>${fmt(balance)}</span></div>
   </div>

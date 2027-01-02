@@ -14,7 +14,7 @@ for(const count of [1,30,75])test(`${count} receipt items remain sequential with
  assert.equal((html.match(/class="name"/g)||[]).length,count)
  assert.equal((html.match(/خریدا ہوا مال واپس ہو جائے گا/g)||[]).length,1)
  assert.ok(html.indexOf('Item-1 ')<=html.indexOf(`Item-${count} `));assert.ok(html.includes('&lt;rice&gt;'))
- assert.ok(!html.includes('Receipt No'));assert.ok(html.includes('Total Amount') && html.includes('Paid') && html.includes('Balance '));assert.ok(!html.includes('80mm auto'));assert.ok(!html.includes('واپس نہیں'))
+ assert.ok(!html.includes('Receipt No'));assert.ok(html.includes('<span>Paid') && html.includes('Balance '));assert.ok(!html.includes('80mm auto'));assert.ok(!html.includes('واپس نہیں'))
 })
 test('long thermal content gets a one-page PDF height instead of A4 or clipping',()=>{
  const doc={querySelector:()=>({scrollHeight:8000,getBoundingClientRect:()=>({height:8000})})}
@@ -30,6 +30,15 @@ test('the slip leaves the browser no room for its date/URL header and footer, an
  // A fixed page size (e.g. 80mm 150mm) makes Chrome centre it on larger paper and print its header/footer around it.
  assert.deepEqual(html.match(/@page\s*{[^}]*}/g),['@page { size: auto; margin: 0mm; }'])
  assert.match(html,/\.wrap {[^}]*padding: 6mm clamp\(1mm, calc\(50% - 35mm\), 4mm\)/)
- const order=['<span>Previous Balance','<span>Total Amount','<span>Paid','<span>Balance <span class="lbl-ur" dir="rtl" lang="ur">بقایا'].map(t=>html.indexOf(t))
- assert.ok(order.every((at,i)=>at>0&&(!i||at>order[i-1])))
+})
+test('Previous Balance and Total Amount print only when the sale has a previous balance',()=>{
+ const slip=previousBalance=>receiptHtml({id:'r',customerNo:1,createdAt:'2026-11-16',lines:[{name:'A',qty:1,rate:100}],total:100,payment:'Cash',previousBalance})
+ const rows=html=>[...html.slice(html.indexOf('<div class="settle">')).matchAll(/<span>(Previous Balance|Total Amount|Paid|Balance) <span class="lbl-ur"/g)].map(m=>m[1])
+ assert.deepEqual(rows(slip(70)),['Previous Balance','Total Amount','Paid','Balance'])
+ assert.ok(slip(70).includes('Rs 170.00'))
+ for(const none of [0,undefined,null,'']){
+  assert.deepEqual(rows(slip(none)),['Paid','Balance'])
+  assert.ok(!slip(none).includes('پرانا بقایا')&&!slip(none).includes('<span>Total Amount'))
+  assert.ok(slip(none).includes('TOTAL WEIGHT'))
+ }
 })
