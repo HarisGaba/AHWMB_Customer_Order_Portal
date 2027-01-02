@@ -66,32 +66,6 @@ export function PosPage({ active = true }: { active?: boolean }) {
   )
   const [search, setSearch] = useState("")
   const [picked, setPicked] = useState<Item | null>(null)
-  // "Select item" picker (opens when the search box is clicked): tick several items, set each quantity, add all.
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [pickerSearch, setPickerSearch] = useState("")
-  const [chosen, setChosen] = useState<{ item: Item; qty: string }[]>([])
-  const chosenIds = useMemo(() => new Set(chosen.map((c) => c.item.id)), [chosen])
-  function toggleChosen(item: Item) {
-    setChosen((c) => (c.some((x) => x.item.id === item.id) ? c.filter((x) => x.item.id !== item.id) : [...c, { item, qty: "1" }]))
-  }
-  function addChosen() {
-    const bad = chosen.find((c) => { const q = parseFloat(c.qty); return !Number.isFinite(q) || !(q > 0) || q > 1000000 })
-    if (bad) return void toast.error("Enter a valid quantity", { description: bad.item.name })
-    setCart((cart) => {
-      let next = cart
-      for (const { item, qty } of chosen) {
-        const q = parseFloat(qty)
-        const i = next.findIndex((l) => l.itemId === item.id)
-        next = i === -1
-          ? [...next, { itemId: item.id, name: item.name, nameUr: item.nameUr, rate: item.rate, qty: q, weight: item.unitWeight }]
-          : next.map((l, k) => (k === i ? { ...l, qty: l.qty + q } : l))
-      }
-      return next
-    })
-    toast.success(`${chosen.length} item${chosen.length === 1 ? "" : "s"} added to cart`)
-    setChosen([]); setPickerSearch(""); setPickerOpen(false)
-    focusSearch()
-  }
   const [qty, setQty] = useState("")
   const [stage, setStage] = useState<Stage>(null)
   const [payment, setPayment] = useState<PaymentMethod>("Cash")
@@ -128,15 +102,23 @@ export function PosPage({ active = true }: { active?: boolean }) {
     if (active) searchRef.current?.focus()
   }, [active])
 
+  // After a pick, the cursor goes to that line's quantity box (a new object each time, so the same item works twice).
+  const [qtyFocus, setQtyFocus] = useState<{ itemId: string } | null>(null)
+  const cartRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!qtyFocus) return
+    const input = cartRef.current?.querySelector<HTMLInputElement>(`input[data-qty-for="${CSS.escape(qtyFocus.itemId)}"]`)
+    input?.focus()
+    input?.select()
+  }, [qtyFocus])
+
+  /** Add the item (quantity 1), or go to its line if it is already in the cart, then type the quantity. */
   function pick(item: Item) {
-    setCart((c) => {
-      const i = c.findIndex((l) => l.itemId === item.id)
-      if (i === -1) return [...c, { itemId: item.id, name: item.name, nameUr: item.nameUr, rate: item.rate, qty: 1, weight: item.unitWeight }]
-      return c.map((l, k) => (k === i ? { ...l, qty: l.qty + 1 } : l))
-    })
+    if (cart.some((l) => l.itemId === item.id)) toast.info(`${item.name} is already in the cart`, { description: "Type its new total quantity." })
+    else setCart((c) => [...c, { itemId: item.id, name: item.name, nameUr: item.nameUr, rate: item.rate, qty: 1, weight: item.unitWeight }])
     setPicked(null)
     setSearch("")
-    focusSearch()
+    setQtyFocus({ itemId: item.id })
   }
 
   function addLine() {
@@ -163,8 +145,10 @@ export function PosPage({ active = true }: { active?: boolean }) {
   }
 
   function onSearchKey(e: React.KeyboardEvent) {
+    if (e.key === "Escape" && search) { e.preventDefault(); return setSearch("") }
     if (e.key !== "Enter" || search.trim()) return
     e.preventDefault()
+    if (e.repeat) return // Enter still held down from the quantity box
     if (!cart.length) return void toast.error("Cart is empty", { description: "Add at least one item first." })
     setStage("total")
   }
@@ -292,9 +276,9 @@ export function PosPage({ active = true }: { active?: boolean }) {
 
       {draftMessage && <p role="status" className="rounded-xl border bg-muted/40 px-4 py-2 text-sm">{draftMessage}</p>}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {/* Wide search bar above the full-width cart (click = Select item picker) */}
+        {/* Wide search bar above the full-width cart (suggestions open under it while typing) */}
         <div className={cn("relative z-20 flex flex-wrap items-center gap-3 rounded-2xl border bg-gradient-to-r from-accent/60 to-card p-3 shadow-panel transition-colors", picked && "from-gold/20")}>
-          <div className="min-w-0 flex-1" onMouseDown={(e) => { if (e.button !== 0) return; e.preventDefault(); setPickerOpen(true) }} title="Click to open Select item">
+          <div className="min-w-0 flex-1">
           <ItemCommand
             dropdown
             inputRef={searchRef}
@@ -311,7 +295,7 @@ export function PosPage({ active = true }: { active?: boolean }) {
 
         <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden rounded-2xl py-0 shadow-panel">
           {/* Cart */}
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div ref={cartRef} className="min-h-0 flex-1 overflow-auto">
             {cart.length ? (
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-card">
@@ -334,7 +318,7 @@ export function PosPage({ active = true }: { active?: boolean }) {
                         {l.nameUr && <div dir="rtl" lang="ur" className="font-urdu text-left text-sm text-muted-foreground">{l.nameUr}</div>}
                       </TableCell>
                       <TableCell className="text-right">
-                        <NumCell label={`Quantity of ${l.name}`} value={l.qty} onCommit={(q) => setLineQty(l.itemId, q)} onDone={focusSearch} />
+                        <NumCell itemId={l.itemId} label={`Quantity of ${l.name}`} value={l.qty} onCommit={(q) => setLineQty(l.itemId, q)} onDone={focusSearch} />
                       </TableCell>
                       <TableCell className="text-right font-mono text-muted-foreground tabular-nums">{fmt(l.rate)}</TableCell>
                       <TableCell className="text-right font-mono tabular-nums">{fmtKg(lineWeight(l))}</TableCell>
@@ -405,47 +389,6 @@ export function PosPage({ active = true }: { active?: boolean }) {
           </div>
         </Card>
       </div>
-
-      {/* Select item picker: tick several items, set quantities, add all to the cart */}
-      <Dialog open={pickerOpen} onOpenChange={(o) => { setPickerOpen(o); if (!o) focusSearch() }}>
-        <DialogContent className="flex max-h-[88vh] flex-col gap-3 overflow-hidden p-3 sm:max-h-[90vh] sm:max-w-2xl">
-          <DialogHeader className="shrink-0 px-1 pt-1">
-            <DialogTitle>Select item</DialogTitle>
-            <DialogDescription>Click items to tick them (click again to untick), set each quantity, then add them all to the cart.</DialogDescription>
-          </DialogHeader>
-          {/* Middle scrolls; the footer with "Add to cart" always stays visible. */}
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-          <ItemCommand search={pickerSearch} onSearchChange={setPickerSearch} onPick={toggleChosen} selectedIds={chosenIds} className="shrink-0" listClassName="max-h-[34vh]" placeholder="Search items…" />
-          {chosen.length > 0 && (
-            <div className="rounded-xl border">
-              <div className="border-b bg-muted/40 px-3 py-2 text-xs font-semibold tracking-wider text-primary uppercase">Selected ({chosen.length})</div>
-              <div>
-                {chosen.map((c) => (
-                  <div key={c.item.id} className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{c.item.name}</div>
-                      <div className="font-mono text-xs text-muted-foreground">@ {fmt(c.item.rate)}{Number(c.qty) > 0 ? ` · ${fmt(Number(c.qty) * c.item.rate)}` : ""}</div>
-                    </div>
-                    <Input type="number" min={0} step="any" inputMode="decimal" aria-label={`Quantity of ${c.item.name}`} value={c.qty}
-                      onChange={(e) => setChosen((list) => list.map((x) => (x.item.id === c.item.id ? { ...x, qty: e.target.value } : x)))}
-                      onKeyDown={(e) => { if (e.key === "Enter") addChosen() }}
-                      className="h-10 w-24 rounded-lg text-right font-mono" />
-                    <Button variant="ghost" size="icon-sm" aria-label={`Remove ${c.item.name}`} onClick={() => toggleChosen(c.item)}><XIcon /></Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t pt-3">
-            {chosen.length > 0 && <span className="mr-auto text-sm text-muted-foreground">{chosen.length} selected · <span className="font-mono font-semibold text-foreground">{fmt(chosen.reduce((s, c) => s + (Number(c.qty) > 0 ? Number(c.qty) * c.item.rate : 0), 0))}</span></span>}
-            <Button variant="outline" onClick={() => { setChosen([]); setPickerOpen(false) }}>Cancel</Button>
-            <Button size="lg" className="h-11 min-w-48" disabled={!chosen.length} onClick={addChosen}>
-              Add {chosen.length || ""} item{chosen.length === 1 ? "" : "s"} to cart
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Step 1: total amount */}
       <Dialog open={stage === "total"} onOpenChange={(o) => !o && closeDialogs()}>
@@ -599,7 +542,7 @@ export function PosPage({ active = true }: { active?: boolean }) {
 
 /** Quantity that turns into an input on click; commits on Enter/blur, Esc cancels, 0 removes. */
 /** Always-visible number box in the cart. Saves on Enter or when leaving the box; Esc puts the old value back. */
-function NumCell({ value, onCommit, onDone, label, suffix }: { value: number; onCommit: (v: number) => void; onDone: () => void; label: string; suffix?: string }) {
+function NumCell({ itemId, value, onCommit, onDone, label, suffix }: { itemId: string; value: number; onCommit: (v: number) => void; onDone: () => void; label: string; suffix?: string }) {
   const [draft, setDraft] = useState(String(value))
   const [focused, setFocused] = useState(false)
   // Only a value the user actually typed is saved. Without this, tabbing from Quantity into Weight
@@ -616,13 +559,13 @@ function NumCell({ value, onCommit, onDone, label, suffix }: { value: number; on
   return (
     <span className="inline-flex items-center justify-end gap-1">
       <Input
-        type="number" min={0} step="any" inputMode="decimal" aria-label={label}
+        type="number" min={0} step="any" inputMode="decimal" aria-label={label} data-qty-for={itemId}
         value={draft}
-        onFocus={(e) => { setFocused(true); typed.current = false; setDraft(String(value)); const el = e.target; setTimeout(() => el.select(), 0) }}
+        onFocus={(e) => { setFocused(true); typed.current = false; setDraft(String(value)); const el = e.target; setTimeout(() => { if (!typed.current) el.select() }, 0) }}
         onChange={(e) => { typed.current = true; setDraft(e.target.value) }}
         onBlur={() => { commit(); setFocused(false) }}
         onKeyDown={(e) => {
-          if (e.key === "Enter") { commit(); (e.target as HTMLInputElement).blur(); onDone() }
+          if (e.key === "Enter") { e.preventDefault(); if (e.repeat) return; commit(); (e.target as HTMLInputElement).blur(); onDone() }
           else if (e.key === "Escape") { typed.current = false; setDraft(String(value)); (e.target as HTMLInputElement).blur(); onDone() }
         }}
         className="h-9 w-24 rounded-lg text-right font-mono tabular-nums"
