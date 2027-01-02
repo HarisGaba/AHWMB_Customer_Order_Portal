@@ -1476,8 +1476,8 @@ function AboutModal({ ur, onClose }: { ur: boolean; onClose: () => void }) {
             <li>Trusted wholesale sourcing and consistent freshness</li>
             <li>Clear pricing and easy online ordering</li>
             <li>Customer satisfaction as our top priority</li>
-            <li><strong>Return Policy:</strong> Khareeda hua maal wapis ho jaye ga.</li>
           </ul>
+          <p className="about-modal-callout"><em>Return Policy: Khareeda hua maal wapis ho jaye ga.</em></p>
           <p>Thank you for choosing RashanMart.</p>
         </div>
       </div>

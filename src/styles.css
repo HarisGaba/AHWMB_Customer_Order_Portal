@@ -3521,7 +3521,7 @@ a.admin-home-btn { display:inline-flex; align-items:center; justify-content:cent
 .about-modal-body li { margin:0 0 6px; }
 .about-modal-body li::marker { color:#f26e03; }
 .about-modal-body strong { color:#124019; font-weight:800; }
-.about-modal-body .about-modal-tagline { margin:18px 0 12px; padding:12px 14px; border-left:4px solid #f26e03; border-radius:8px; background:#f2f7ee; color:#124019; font-weight:800; }
+.about-modal-body .about-modal-callout { margin:16px 0 14px; padding:12px 16px; border-left:4px solid #f26e03; border-radius:12px; background:#f2f7ef; color:#124019; font-weight:800; }
 
 /* Header "Contact" modal */
 .cat-modal.contact-modal { width:min(460px,100%); }
